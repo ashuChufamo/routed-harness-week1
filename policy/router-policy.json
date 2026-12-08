@@ -1,0 +1,59 @@
+{
+  "version": "0.1.0-provisional",
+  "costCeilingUsdPerTask": 2.5,
+  "latencyTargetMsPerCall": 90000,
+  "minimumSavingsUsdToSwitch": 0.01,
+  "minimumSavingsRatioToSwitch": 0.08,
+  "noSwitchRetry": true,
+  "routingOffPinnedModel": {
+    "provider": "openai",
+    "modelId": "gpt-5.6-sol",
+    "thinkingLevel": "medium"
+  },
+  "sensitivePathPatterns": [
+    "(^|/)payments?(/|$)",
+    "(^|/)auth(/|$)",
+    "(^|/)security(/|$)"
+  ],
+  "models": [
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.6-sol",
+      "tier": 3,
+      "inputUsdPerMillion": 5.0,
+      "outputUsdPerMillion": 30.0,
+      "cacheReadUsdPerMillion": 0.5,
+      "cacheWriteUsdPerMillion": 6.25,
+      "cacheLifetimeSeconds": 1800
+    },
+    {
+      "provider": "openai",
+      "modelId": "gpt-5.6-luna",
+      "tier": 1,
+      "inputUsdPerMillion": 0.2,
+      "outputUsdPerMillion": 1.2,
+      "cacheReadUsdPerMillion": 0.02,
+      "cacheWriteUsdPerMillion": 0.25,
+      "cacheLifetimeSeconds": 1800
+    },
+    {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-5-5",
+      "tier": 2,
+      "inputUsdPerMillion": 2.0,
+      "outputUsdPerMillion": 10.0,
+      "cacheReadUsdPerMillion": 0.1,
+      "cacheWriteUsdPerMillion": 2.5,
+      "cacheLifetimeSeconds": 300
+    }
+  ],
+  "floors": {
+    "defaultMinimumTier": 1,
+    "sensitiveMinimumTier": 2,
+    "failedStepUpMinimumTier": 2
+  },
+  "stepDown": {
+    "requireConsecutiveProgressTurns": 2,
+    "neverBelowTier": 1
+  }
+}

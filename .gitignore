@@ -1,0 +1,11 @@
+.env
+.env.*
+*.pem
+*.key
+auth.json
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+npm-debug.log*

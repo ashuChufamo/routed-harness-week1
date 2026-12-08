@@ -1,0 +1,19 @@
+{
+  "name": "routed-harness-week1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Week 1 routed harness Pi plugin and evaluation artifacts",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "smoke": "node scripts/smoke-router.cjs",
+    "validate:traces": "python3 scripts/validate_traces.py traces/decisions.jsonl"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "typescript": "5.9.3",
+    "typebox": "1.3.27"
+  }
+}
