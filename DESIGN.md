@@ -17,7 +17,7 @@ Three engines sit behind `ROUTED_HARNESS_ENGINE` without modifying policy code:
 
 ## 2. Policy Boundary
 
-`policy/router-policy.json` (`v0.2.0`) is pure data, mirrored 1:1 in `POLICY.md`. Policy checks in `src/router.ts` always execute **after** the engine returns:
+`policy/router-policy.json` (`v0.3.0`) is pure data, mirrored 1:1 in `POLICY.md`. The active two-provider pool (`google` + `openrouter`) pairs `google/gemini-3.5-flash` (\$1.50/\$9.00, tier 3), `google/gemini-3.8-flash` (\$0.75/\$3.75, tier 2), `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (\$0/\$0, tier 2, 50 req/day gateway limit), and `google/gemini-3.1-flash-lite` (\$0.25/\$1.50, tier 1). Policy checks in `src/router.ts` always execute **after** the engine returns:
 
 - allowlist check (`allowed-model-fallback`)
 - minimum tier floors (`sensitive-path-floor`, `failure-step-up-floor`, `default-floor`) — engine output can raise tiers, never push below a floor
@@ -47,7 +47,7 @@ Before every routing choice, `estimateCallCost()` (`src/cost.ts`) estimates both
 - **Method:** `scripts/test-midrun-model-change.mjs` creates a real Pi `AgentSession` (`createAgentSession`) backed by `@earendil-works/pi-ai`'s `createFauxCore` provider and executes two live loop checks:
   1. Starting on `openai/gpt-5.6-sol`, calling `await pi.setModel(luna)` inside `tool_execution_end` after a `bash` tool call, and observing which `model.id` `streamSimple` receives on the very next tool-continuation LLM call.
   2. Loading `src/index.ts` via `DefaultResourceLoader` (`router/auto`), running a routine prompt with a `bash` tool call followed by a `src/payments/auth.ts` prompt, and validating the emitted JSONL trace (`traces/smoke-extension.jsonl`).
-- **Result (`traces/midrun-experiment.json`):** `pi.setModel()` updates `agent.state.model` immediately (`agent-session.js:2155`), so the **very next LLM call in the same turn** dispatched to `openai/gpt-5.6-luna` (`switchedImmediatelyOnNextCall: true`). Under `router/auto`, routine turns dispatched to `openai/gpt-5.6-luna` (recording `cacheRead: 1555` on continuation), and the sensitive prompt switched cleanly to `anthropic/claude-sonnet-5-5` (recording `cacheRead: 0, cacheWrite: 1596`).
+- **Result (`traces/midrun-experiment.json`):** `pi.setModel()` updates `agent.state.model` immediately (`agent-session.js:2155`), so the **very next LLM call in the same turn** dispatched to `google/gemini-3.1-flash-lite` (`switchedImmediatelyOnNextCall: true`). Under `router/auto`, routine turns dispatched to `google/gemini-3.1-flash-lite` (recording `cacheRead: 1555` on continuation), and the sensitive prompt switched cleanly to `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (recording `cacheRead: 0, cacheWrite: 1596`).
 
 ## 6. Harbor Integration & Live Container Verification
 

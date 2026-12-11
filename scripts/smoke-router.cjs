@@ -41,15 +41,15 @@ async function main() {
   const retry = await route(
     userRequest("Routine copy change.", {
       reason: "retry",
-      previous: { model: { provider: "openai", id: "gpt-5.6-sol" }, thinkingLevel: "high" },
+      previous: { model: { provider: "google", id: "gemini-3.5-flash" }, thinkingLevel: "high" },
     }),
     ctx,
   );
 
   const checks = [
-    [routine.model.id === "gpt-5.6-luna", "routine request chooses cheap tier"],
-    [sensitive.model.id === "claude-sonnet-5-5", "sensitive request respects floor"],
-    [retry.model.id === "gpt-5.6-sol", "retry remains sticky"],
+    [routine.model.id === "gemini-3.1-flash-lite", "routine request chooses cheap tier"],
+    [sensitive.model.id === "nvidia/nemotron-3-ultra-550b-a55b:free", "sensitive request respects floor"],
+    [retry.model.id === "gemini-3.5-flash", "retry remains sticky"],
     [decisions.length === 3, "three decisions traced"],
     [decisions.every((d) => d.stayEstimate && d.switchEstimate), "every decision priced"],
   ];

@@ -21,17 +21,17 @@ Select an engine with `ROUTED_HARNESS_ENGINE=rules` (default), `cost-aware-rules
 
 ## Run a Configuration through Harbor on Task IDs
 
-From `routed-harness-week1/` with provider keys exported (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`):
+From `routed-harness-week1/` with provider keys exported (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`):
 
 ```bash
 # Single command to run A, B, and Best on HELDOUT.md and generate traces/ + RESULTS.md:
 ./scripts/run_eval.sh HELDOUT.md
 
 # Or run an individual configuration directly:
-# Config A (strongest pinned model): -a pi --ak version=1.8.0 -m openai/gpt-5.6-sol
-# Config B (cheapest pinned model):  -a pi --ak version=1.8.0 -m openai/gpt-5.6-luna
-# Config Best (routed-pi plugin):    -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol
-PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i %s' $(cat HELDOUT.md)) -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol -o runs/Best
+# Config A (strongest pinned model): -a pi --ak version=1.8.0 -m google/gemini-3.5-flash
+# Config B (cheapest pinned paid):   -a pi --ak version=1.8.0 -m google/gemini-3.1-flash-lite
+# Config Best (routed-pi plugin):    -a adapters.routed_pi:RoutedPi --ak engine=rules -m google/gemini-3.5-flash
+PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i %s' $(cat HELDOUT.md)) -a adapters.routed_pi:RoutedPi --ak engine=rules -m google/gemini-3.5-flash -o runs/Best
 ```
 
 (Verify against `HELDOUT.md` once the program team shares the task list. Harbor container runs have not yet been executed locally; see `KNOWN_GAPS.md`.)

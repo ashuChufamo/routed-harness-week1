@@ -22,14 +22,14 @@ done
 
 export PYTHONPATH="${PYTHONPATH:-.}"
 
-echo "Running Config A (pinned strongest: openai/gpt-5.6-sol)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m openai/gpt-5.6-sol -o runs/A
+echo "Running Config A (pinned strongest: google/gemini-3.5-flash)..."
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m google/gemini-3.5-flash -o runs/A
 
-echo "Running Config B (pinned cheapest: openai/gpt-5.6-luna)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m openai/gpt-5.6-luna -o runs/B
+echo "Running Config B (pinned cheapest paid: google/gemini-3.1-flash-lite)..."
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m google/gemini-3.1-flash-lite -o runs/B
 
 echo "Running Config Best (adapters.routed_pi:RoutedPi, engine=$ENGINE)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" -m openai/gpt-5.6-sol -o runs/Best
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" -m google/gemini-3.5-flash -o runs/Best
 
 mkdir -p traces
 : > traces/decisions.jsonl

@@ -47,7 +47,7 @@ export function strongestModel(policy: RouterPolicy): PolicyModel {
 }
 
 export function cheapestModel(policy: RouterPolicy): PolicyModel {
-  return [...policy.models].sort((a, b) => a.inputUsdPerMillion - b.inputUsdPerMillion)[0];
+  return [...policy.models].sort((a, b) => a.tier - b.tier || a.inputUsdPerMillion - b.inputUsdPerMillion)[0];
 }
 
 export function minimumTierModel(policy: RouterPolicy, minimumTier: number, preferredProvider?: string): PolicyModel {

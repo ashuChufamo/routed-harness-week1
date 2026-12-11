@@ -1,7 +1,7 @@
 # Router policy
 
 Policy file: `policy/router-policy.json`  
-Policy version: `0.2.0`
+Policy version: `0.3.0`
 
 ## Purpose
 
@@ -11,11 +11,12 @@ The router may send routine work to a cheaper model and smaller reasoning effort
 
 | Provider | Model | Tier | Input / M | Output / M | Cache read / M | Cache write / M | Cache TTL | Role |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| OpenAI | `gpt-5.6-sol` | 3 | \$4.00 | \$20.00 | \$0.40 | \$5.00 | 300s | Configuration A baseline and hard debugging |
-| Anthropic | `claude-sonnet-5-5` | 2 | \$2.00 | \$10.00 | \$0.10 | \$2.50 | 300s | Middle tier and sensitive-work floor |
-| OpenAI | `gpt-5.6-luna` | 1 | \$0.20 | \$1.20 | \$0.02 | \$0.25 | 300s | Configuration B baseline and routine work |
+| Google | `gemini-3.5-flash` | 3 | \$1.50 | \$9.00 | \$0.15 | \$0.00 | 300s | Configuration A baseline and hard debugging |
+| Google | `gemini-3.8-flash` | 2 | \$0.75 | \$3.75 | \$0.075 | \$0.00 | 300s | Paid middle tier |
+| OpenRouter | `nvidia/nemotron-3-ultra-550b-a55b:free` | 2 | \$0.00 | \$0.00 | \$0.00 | \$0.00 | 300s | Free-tier 550B reasoning / sensitive tier-2 candidate (50 req/day gateway limit) |
+| Google | `gemini-3.1-flash-lite` | 1 | \$0.25 | \$1.50 | \$0.025 | \$0.00 | 300s | Cheap routine work (Configuration B paid baseline) |
 
-The pool spans two providers (`openai` and `anthropic`), and the strongest model's input rate (\$4.00/M) is 20× the cheapest (\$0.20/M), clearing the 3× requirement. Rates match the catalog embedded in `@earendil-works/pi-ai@1.8.0` (`openai.json` and `anthropic.json`).
+The pool spans two live, credential-verified providers (`google` and `openrouter`). Between paid models, the strongest model's input price (\$1.50/M) is **6×** the cheapest paid tier (\$0.25/M); including the OpenRouter `:free` model (`\$0.00/M`), both requirements (≥2 providers and ≥3× price spread) hold. Rates match `@earendil-works/pi-ai@1.8.0` (`google.json` and `openrouter.json`).
 
 ## Rules (enforced after the engine's suggestion)
 
@@ -35,5 +36,5 @@ The pool spans two providers (`openai` and `anthropic`), and the strongest model
 
 - `/route [n]` — prints the latest `n` decisions (default 5) with rule fired, cache state, stay vs. selected estimates, actual usage, and rationale.
 - `/receipt` — prints the task receipt (decision counts, switches, model mix, actual cost, token split, cache hit rate, and estimated Configuration A cost labelled `[ESTIMATE]`).
-- `/routeoff` — disables routing and pins `openai/gpt-5.6-sol` (`medium`).
+- `/routeoff` — disables routing and pins `google/gemini-3.5-flash` (`medium`).
 - `/routeon` — re-enables routing on `router/auto`.

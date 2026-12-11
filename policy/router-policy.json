@@ -1,13 +1,13 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "costCeilingUsdPerTask": 2.5,
   "latencyTargetMsPerCall": 90000,
   "minimumSavingsUsdToSwitch": 0.01,
   "minimumSavingsRatioToSwitch": 0.08,
   "noSwitchRetry": true,
   "routingOffPinnedModel": {
-    "provider": "openai",
-    "modelId": "gpt-5.6-sol",
+    "provider": "google",
+    "modelId": "gemini-3.5-flash",
     "thinkingLevel": "medium"
   },
   "sensitivePathPatterns": [
@@ -17,33 +17,43 @@
   ],
   "models": [
     {
-      "provider": "openai",
-      "modelId": "gpt-5.6-sol",
+      "provider": "google",
+      "modelId": "gemini-3.5-flash",
       "tier": 3,
-      "inputUsdPerMillion": 4.0,
-      "outputUsdPerMillion": 20.0,
-      "cacheReadUsdPerMillion": 0.4,
-      "cacheWriteUsdPerMillion": 5.0,
+      "inputUsdPerMillion": 1.5,
+      "outputUsdPerMillion": 9.0,
+      "cacheReadUsdPerMillion": 0.15,
+      "cacheWriteUsdPerMillion": 0.0,
       "cacheLifetimeSeconds": 300
     },
     {
-      "provider": "openai",
-      "modelId": "gpt-5.6-luna",
-      "tier": 1,
-      "inputUsdPerMillion": 0.2,
-      "outputUsdPerMillion": 1.2,
-      "cacheReadUsdPerMillion": 0.02,
-      "cacheWriteUsdPerMillion": 0.25,
-      "cacheLifetimeSeconds": 300
-    },
-    {
-      "provider": "anthropic",
-      "modelId": "claude-sonnet-5-5",
+      "provider": "google",
+      "modelId": "gemini-3.8-flash",
       "tier": 2,
-      "inputUsdPerMillion": 2.0,
-      "outputUsdPerMillion": 10.0,
-      "cacheReadUsdPerMillion": 0.1,
-      "cacheWriteUsdPerMillion": 2.5,
+      "inputUsdPerMillion": 0.75,
+      "outputUsdPerMillion": 3.75,
+      "cacheReadUsdPerMillion": 0.075,
+      "cacheWriteUsdPerMillion": 0.0,
+      "cacheLifetimeSeconds": 300
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "tier": 2,
+      "inputUsdPerMillion": 0.0,
+      "outputUsdPerMillion": 0.0,
+      "cacheReadUsdPerMillion": 0.0,
+      "cacheWriteUsdPerMillion": 0.0,
+      "cacheLifetimeSeconds": 300
+    },
+    {
+      "provider": "google",
+      "modelId": "gemini-3.1-flash-lite",
+      "tier": 1,
+      "inputUsdPerMillion": 0.25,
+      "outputUsdPerMillion": 1.5,
+      "cacheReadUsdPerMillion": 0.025,
+      "cacheWriteUsdPerMillion": 0.0,
       "cacheLifetimeSeconds": 300
     }
   ],

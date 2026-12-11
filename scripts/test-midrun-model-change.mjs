@@ -17,10 +17,10 @@ import {
 async function testMidrunSetModel() {
   const dispatchedModels = [];
   const core = createFauxCore({
-    provider: "openai",
+    provider: "google",
     models: [
-      { id: "gpt-5.6-sol", name: "Sol", reasoning: true, cost: { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 5 } },
-      { id: "gpt-5.6-luna", name: "Luna", reasoning: true, cost: { input: 0.2, output: 1.2, cacheRead: 0.02, cacheWrite: 0.25 } },
+      { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", reasoning: true, cost: { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite: 0 } },
+      { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", reasoning: true, cost: { input: 0.25, output: 1.5, cacheRead: 0.025, cacheWrite: 0 } },
     ],
   });
 
@@ -44,7 +44,7 @@ async function testMidrunSetModel() {
     noExtensions: true,
     extensionFactories: [
       (pi) => {
-        pi.registerProvider("openai", {
+        pi.registerProvider("google", {
           api: core.api,
           apiKey: "faux-key",
           models: core.models.map((m) => ({
@@ -63,8 +63,8 @@ async function testMidrunSetModel() {
         pi.on("tool_execution_end", async (_event, ctx) => {
           if (!switched) {
             switched = true;
-            const luna = ctx.modelRegistry.find("openai", "gpt-5.6-luna");
-            if (luna) await pi.setModel(luna);
+            const lite = ctx.modelRegistry.find("google", "gemini-3.1-flash-lite");
+            if (lite) await pi.setModel(lite);
           }
         });
       },
@@ -81,9 +81,9 @@ async function testMidrunSetModel() {
 
   try {
     await session.bindExtensions({});
-    const sol = modelRuntime.getModel("openai", "gpt-5.6-sol");
-    if (!sol) throw new Error("openai/gpt-5.6-sol not found");
-    await session.setModel(sol);
+    const strong = modelRuntime.getModel("google", "gemini-3.5-flash");
+    if (!strong) throw new Error("google/gemini-3.5-flash not found");
+    await session.setModel(strong);
     await session.prompt("Run a quick check command and report.");
 
     const assistantModels = session.messages
@@ -96,7 +96,8 @@ async function testMidrunSetModel() {
       dispatchedModels,
       assistantModels,
       switchedImmediatelyOnNextCall:
-        dispatchedModels[0]?.modelId === "gpt-5.6-sol" && dispatchedModels[1]?.modelId === "gpt-5.6-luna",
+        dispatchedModels[0]?.modelId === "gemini-3.5-flash" &&
+        dispatchedModels[1]?.modelId === "gemini-3.1-flash-lite",
     };
   } finally {
     session.dispose();
@@ -111,21 +112,22 @@ async function testExtensionVirtualModel() {
   process.env.ROUTED_HARNESS_TRACE_DIR = traceDir;
 
   const dispatched = [];
-  const openaiCore = createFauxCore({
-    provider: "openai",
+  const googleCore = createFauxCore({
+    provider: "google",
     models: [
-      { id: "gpt-5.6-sol", name: "Sol", reasoning: true, cost: { input: 4, output: 20, cacheRead: 0.4, cacheWrite: 5 } },
-      { id: "gpt-5.6-luna", name: "Luna", reasoning: true, cost: { input: 0.2, output: 1.2, cacheRead: 0.02, cacheWrite: 0.25 } },
+      { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", reasoning: true, cost: { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite: 0 } },
+      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", reasoning: true, cost: { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 } },
+      { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", reasoning: true, cost: { input: 0.25, output: 1.5, cacheRead: 0.025, cacheWrite: 0 } },
     ],
   });
-  const anthropicCore = createFauxCore({
-    provider: "anthropic",
+  const openrouterCore = createFauxCore({
+    provider: "openrouter",
     models: [
-      { id: "claude-sonnet-5-5", name: "Sonnet 5.5", reasoning: true, cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
+      { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron 550B Free", reasoning: true, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
     ],
   });
 
-  openaiCore.setResponses([
+  googleCore.setResponses([
     (_ctx, _opts, _state, model) => {
       dispatched.push(`${model.provider}/${model.id}`);
       return fauxAssistantMessage([fauxToolCall("bash", { command: "echo routine" })], { stopReason: "toolUse" });
@@ -135,7 +137,7 @@ async function testExtensionVirtualModel() {
       return fauxAssistantMessage("Routine edit finished.");
     },
   ]);
-  anthropicCore.setResponses([
+  openrouterCore.setResponses([
     (_ctx, _opts, _state, model) => {
       dispatched.push(`${model.provider}/${model.id}`);
       return fauxAssistantMessage("Sensitive payments/auth check completed.");
@@ -150,10 +152,10 @@ async function testExtensionVirtualModel() {
     additionalExtensionPaths: [resolve(process.cwd(), "src/index.ts")],
     extensionFactories: [
       (pi) => {
-        pi.registerProvider("openai", {
-          api: openaiCore.api,
-          apiKey: "faux-openai",
-          models: openaiCore.models.map((m) => ({
+        pi.registerProvider("google", {
+          api: googleCore.api,
+          apiKey: "faux-google",
+          models: googleCore.models.map((m) => ({
             type: "chat",
             id: m.id,
             name: m.name,
@@ -163,12 +165,12 @@ async function testExtensionVirtualModel() {
             contextWindow: 128000,
             maxTokens: 8192,
           })),
-          streamSimple: openaiCore.streamSimple,
+          streamSimple: googleCore.streamSimple,
         });
-        pi.registerProvider("anthropic", {
-          api: anthropicCore.api,
-          apiKey: "faux-anthropic",
-          models: anthropicCore.models.map((m) => ({
+        pi.registerProvider("openrouter", {
+          api: openrouterCore.api,
+          apiKey: "faux-openrouter",
+          models: openrouterCore.models.map((m) => ({
             type: "chat",
             id: m.id,
             name: m.name,
@@ -178,7 +180,7 @@ async function testExtensionVirtualModel() {
             contextWindow: 200000,
             maxTokens: 8192,
           })),
-          streamSimple: anthropicCore.streamSimple,
+          streamSimple: openrouterCore.streamSimple,
         });
       },
     ],
@@ -246,7 +248,10 @@ async function main() {
   if (!midrun.switchedImmediatelyOnNextCall) {
     throw new Error("Expected pi.setModel() during tool_execution_end to switch on the very next LLM call");
   }
-  if (ext.dispatched[0] !== "openai/gpt-5.6-luna" || ext.dispatched.at(-1) !== "anthropic/claude-sonnet-5-5") {
+  if (
+    ext.dispatched[0] !== "google/gemini-3.1-flash-lite" ||
+    ext.dispatched.at(-1) !== "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+  ) {
     throw new Error(`Unexpected virtual model dispatch sequence: ${JSON.stringify(ext.dispatched)}`);
   }
 }
