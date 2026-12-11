@@ -156,7 +156,7 @@ def summarize_config(
     for rf in task_files:
         data = load_json(rf) or {}
         total += 1
-        task_id = str(data.get("task_name") or rf.parent.name)
+        task_id = str(data.get("task_name") or rf.parent.name).split("/")[-1]
         verifier = data.get("verifier_result") or {}
         rewards = verifier.get("rewards") or {}
         ok = 1 if (rewards.get("reward", 0) or 0) > 0 or data.get("passed") else 0

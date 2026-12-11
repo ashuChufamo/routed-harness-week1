@@ -1,0 +1,7 @@
+services:
+  main:
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      - NODE_OPTIONS=--dns-result-order=ipv4first
