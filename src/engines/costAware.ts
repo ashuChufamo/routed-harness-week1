@@ -3,12 +3,23 @@ import type { DecisionEngine, EngineInput, EngineSuggestion } from "../types.ts"
 
 export const costAwareEngine: DecisionEngine = {
   name: "cost-aware-rules",
-  version: "0.1.0",
+  version: "0.2.0",
   suggest(input: EngineInput): EngineSuggestion {
     const { features, policy } = input;
-    const severe = features.failingTests >= 2 || features.failedCommands >= 3 || features.repeatedEditRegions >= 3;
-    const elevated = features.sensitive || severe || (input.reason === "user" && features.userText.length > 10000);
-    const model = elevated ? (severe ? strongestModel(policy) : minimumTierModel(policy, 2)) : cheapestModel(policy);
+    const severe =
+      features.failingTests >= 2 ||
+      features.failedCommands >= 3 ||
+      features.repeatedEditRegions >= 3 ||
+      features.turnsWithoutProgress >= 4;
+    const elevated =
+      features.sensitive ||
+      severe ||
+      ((input.reason === "user" || input.reason === "subtask") && features.userText.length > 10000);
+    const model = elevated
+      ? severe
+        ? strongestModel(policy)
+        : minimumTierModel(policy, 2)
+      : cheapestModel(policy);
     return {
       provider: model.provider,
       modelId: model.modelId,
@@ -20,6 +31,7 @@ export const costAwareEngine: DecisionEngine = {
       signals: [
         ...(features.sensitive ? ["sensitive-path"] : []),
         ...(severe ? ["severe-failure-loop"] : []),
+        ...(input.level === "subtask" ? [`subtask-${input.subtask?.mode ?? "implement"}`] : []),
         ...(!elevated ? ["cost-conserving"] : []),
       ],
     };

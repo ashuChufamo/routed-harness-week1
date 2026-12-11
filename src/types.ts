@@ -1,5 +1,9 @@
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
+export type RoutingLevel = "session" | "subtask";
+
+export type SubtaskMode = "explore" | "implement" | "verify";
+
 export interface PolicyModel {
   provider: string;
   modelId: string;
@@ -49,11 +53,15 @@ export interface SessionFeatures {
   sensitiveMatches: string[];
   compactionCount: number;
   prefixTokensEstimate: number;
+  lastPromptTokens?: number;
+  cumulativeCostUsd: number;
+  lastDurationMs?: number;
   millisecondsSinceLastCall?: number;
 }
 
 export interface EngineInput {
-  reason: "user" | "continuation" | "retry" | "direct";
+  level: RoutingLevel;
+  reason: "user" | "continuation" | "retry" | "direct" | "subtask";
   features: SessionFeatures;
   previous?: {
     provider: string;
@@ -65,6 +73,11 @@ export interface EngineInput {
     provider: string;
     modelId: string;
     errorMessage?: string;
+  };
+  subtask?: {
+    title: string;
+    mode: SubtaskMode;
+    targetPaths: string[];
   };
   policy: RouterPolicy;
 }
@@ -112,7 +125,9 @@ export interface ActualUsage {
 export interface DecisionTrace {
   schemaVersion: 1;
   decisionId: string;
+  sessionId?: string;
   timestamp: string;
+  level: RoutingLevel;
   engineName: string;
   engineVersion: string;
   policyVersion: string;
@@ -126,6 +141,12 @@ export interface DecisionTrace {
     thinkingLevel: ThinkingLevel;
   };
   previous?: EngineInput["previous"];
+  subtask?: {
+    title: string;
+    mode: SubtaskMode;
+    targetPaths: string[];
+    specChars: number;
+  };
   stayEstimate: CostEstimate;
   switchEstimate: CostEstimate;
   cacheState: {
@@ -135,5 +156,5 @@ export interface DecisionTrace {
     compactionSinceLastCall: boolean;
   };
   actualUsage?: ActualUsage;
-  taskOutcome?: unknown;
+  taskOutcome?: string | null;
 }

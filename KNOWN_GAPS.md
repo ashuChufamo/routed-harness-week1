@@ -1,7 +1,8 @@
 # Known gaps
 
-- Repository is at scaffold stage.
-- Sim Hours MCP endpoint is not yet connected.
-- Provider credentials are not configured.
-- Harbor/Pi smoke runs have not yet been executed.
-- Policy model choices and prices are provisional until validated against provider documentation and Pi's catalog.
+- **No live Harbor / SWE-rebench runs yet:** `harbor==0.28.0` is installed and `adapters/routed_pi.py` (`RoutedPi`) imports cleanly, but no provider API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`) are configured yet, `HELDOUT.md` has not yet been received from the program team, local disk has 28 GB free (below the 30 GB SWE-rebench budget), and local RAM has 3.9 GiB available (below the 4 GB Docker budget). Therefore plugin loading inside a live Harbor container has not yet been traced.
+- **Empty evaluation artifacts:** `runs/`, `RESULTS.md`, `FAILURES.md`, `CLAIMS.md`, `REPLAY.md`, and `MEMO.md` have no benchmark data yet (must not be populated until real Harbor runs complete).
+- **Sim Hours Interim documentation:** `interim/ADMISSION.md` and `interim/PLAYS.md` still show pending; `interim/sim/u1`–`u4` submission status on the Sim Hours portal has not been reconciled in git.
+- **Sub-task live subprocess execution:** `planSubtaskRoute` and spec isolation are unit-tested, and Level-1 `src/index.ts` is tested end-to-end against Pi 1.8.0's `fauxProvider`, but live `subtask` child `pi` subprocess execution against real provider APIs has not yet been exercised.
+- **Provider cache lifetime assumptions:** `cacheLifetimeSeconds` in `policy/router-policy.json` is set conservatively to `300` seconds for all three models (`pi-ai@1.8.0` sets `promptCache: { short: 300, long: 3600 }` on `anthropic/claude-sonnet-5-5` and leaves `promptCache` undefined on OpenAI models); actual provider cache hit rates must be calibrated from live runs.
+- **Faux provider cost field:** `@earendil-works/pi-ai`'s `fauxAssistantMessage` reports token counts (`input`, `cacheRead`, `cacheWrite`, `output`) with `usage.cost.total = 0`, so `traces/smoke-extension.jsonl` records `actualUsage.cost = 0` in the local faux test.

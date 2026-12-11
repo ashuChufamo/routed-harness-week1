@@ -11,6 +11,7 @@ export function estimateCallCost(args: {
   outputTokens?: number;
   cacheWarm: boolean;
   writeCache?: boolean;
+  prefixSource?: "measured" | "heuristic";
 }): CostEstimate {
   const newInputTokens = args.newInputTokens ?? Math.max(256, Math.floor(args.prefixTokens * 0.04));
   const outputTokens = args.outputTokens ?? 900;
@@ -33,12 +34,27 @@ export function estimateCallCost(args: {
     outputCostUsd,
     totalCostUsd: inputCostUsd + cacheReadCostUsd + cacheWriteCostUsd + outputCostUsd,
     assumptions: [
-      "prefix tokens are approximate until provider usage is reported",
+      args.prefixSource === "measured"
+        ? "prefix tokens use the latest provider-reported prompt token count"
+        : "prefix tokens are estimated at chars/4 before provider usage is reported",
       "new input defaults to max(256, 4% of prefix) when not measured",
       "output defaults to 900 tokens when not measured",
-      "cache-write tokens are charged at cache-write rate rather than normal input rate",
+      "cache-write tokens are billed at cache-write rate alongside uncached input",
     ],
   };
+}
+
+export function estimateUsageAtModel(args: {
+  model: PolicyModel;
+  usage: { input: number; cacheRead: number; cacheWrite: number; output: number };
+}): number {
+  const { model, usage } = args;
+  return (
+    usd(usage.input, model.inputUsdPerMillion) +
+    usd(usage.cacheRead, model.cacheReadUsdPerMillion) +
+    usd(usage.cacheWrite, model.cacheWriteUsdPerMillion) +
+    usd(usage.output, model.outputUsdPerMillion)
+  );
 }
 
 export function switchIsWorthIt(args: {

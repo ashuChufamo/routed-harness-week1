@@ -9,7 +9,7 @@ function thinkingForTier(tier: number): "low" | "medium" | "high" {
 
 export const rulesEngine: DecisionEngine = {
   name: "rules",
-  version: "0.1.0",
+  version: "0.2.0",
   suggest(input: EngineInput): EngineSuggestion {
     const { features, policy } = input;
     const signals: string[] = [];
@@ -20,15 +20,27 @@ export const rulesEngine: DecisionEngine = {
       model = minimumTierModel(policy, policy.floors.sensitiveMinimumTier);
       signals.push("sensitive-path");
       rationale = "sensitive payments/auth/security context requires elevated floor";
-    } else if (features.failingTests > 0 || features.failedCommands >= 2 || features.repeatedEditRegions >= 2) {
+    } else if (
+      features.failingTests > 0 ||
+      features.failedCommands >= 2 ||
+      features.repeatedEditRegions >= 2 ||
+      features.turnsWithoutProgress >= 3
+    ) {
       model = strongestModel(policy);
       signals.push("failure-or-repeat-loop");
-      rationale = "failed tests/commands or repeated edits indicate hard debugging";
+      rationale = "failed tests/commands, repeated edits, or stalled turns indicate hard debugging";
+    } else if (input.level === "subtask" && input.subtask?.mode === "explore") {
+      model = cheapestModel(policy);
+      signals.push("subtask-explore");
+      rationale = "read-only exploration sub-task routed to cheapest tier";
     } else if (input.reason === "direct") {
       model = cheapestModel(policy);
       signals.push("direct-or-summary");
       rationale = "direct auxiliary request can use cheapest allowed model";
-    } else if (input.reason === "user" && features.userText.length > 6000) {
+    } else if (
+      (input.reason === "user" || input.reason === "subtask") &&
+      features.userText.length > 6000
+    ) {
       model = minimumTierModel(policy, 2);
       signals.push("large-initial-spec");
       rationale = "large initial request needs stronger initial synthesis";

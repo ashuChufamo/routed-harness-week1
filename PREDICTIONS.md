@@ -1,6 +1,6 @@
 # Predictions
 
-Draft only. Do not treat as final until committed before Wednesday 21:00 UTC. After that time this file must not be edited.
+Draft only. Do not treat as final until committed before Wednesday 20:00 UTC. After that time this file must not be edited.
 
 | Incident | Probability | Reason |
 |---|---:|---|

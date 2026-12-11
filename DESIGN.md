@@ -1,47 +1,50 @@
-# Routed harness design — draft
+# Routed Harness Design
 
-## Core design
+Pinned platform: `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`), `harbor==0.28.0` (`adapters.routed_pi:RoutedPi` extending `harbor.agents.installed.pi:Pi`), Node `v24.22.0`, Docker `29.10.1`.
 
-The plugin registers a Pi virtual model, `router/auto`. Pi calls its `route(request, ctx)` function before each model request. The router returns a physical model and thinking level. Pi therefore records the selected virtual model separately from the physical model that answered.
+## 1. Engines and Shared Interface
 
-## Engines
+All decision engines implement one interface (`DecisionEngine` in `src/types.ts`):
 
-Two engines sit behind one interface:
+- `suggest(input: EngineInput) -> EngineSuggestion`: returns `{ provider, modelId, thinkingLevel, confidence, rationale, signals }`.
+- `EngineInput` provides `level` (`session` | `subtask`), `reason`, extracted `SessionFeatures` (turn count, failed commands, failing tests, repeated edit regions, `turnsWithoutProgress`, `consecutiveProgressTurns`, `sensitiveMatches`, `compactionCount`, measured/estimated prefix tokens, cumulative cost, last duration), `previous`, `failed`, `subtask`, and `policy`.
 
-- `rules`: deterministic rules using session features.
-- `cost-aware-rules`: deterministic but more cost-conservative rules.
+Three engines sit behind `ROUTED_HARNESS_ENGINE` without modifying policy code:
 
-A hosted decision-model engine can be added behind the same interface if credentials are available. Engines return model, thinking level, confidence, rationale, and signals. They do not enforce policy.
+1. `rules` (`src/engines/rules.ts`, no LLM): deterministic session-feature rules (sensitive floor, failure/loop step-up, large-spec tier 2, explore sub-tasks and routine work on tier 1).
+2. `cost-aware-rules` (`src/engines/costAware.ts`, no LLM): higher thresholds before stepping up from tier 1.
+3. `hosted-classifier` (`src/engines/classifier.ts`): calls a configured OpenAI-compatible decision endpoint when `ROUTED_HARNESS_DECISION_URL` + `ROUTED_HARNESS_DECISION_KEY` are set, falling back to `rules` if unconfigured or unreachable.
 
-## Policy boundary
+## 2. Policy Boundary
 
-The policy is data, not engine code. It defines allowed models, floors, cache assumptions, cost ceiling, step-up/down rules, and no-switch rules. Policy enforcement happens after the engine answer, so injected task text cannot force sensitive work below the required floor.
+`policy/router-policy.json` (`v0.2.0`) is pure data, mirrored 1:1 in `POLICY.md`. Policy checks in `src/router.ts` always execute **after** the engine returns:
 
-## Routing levels
+- allowlist check (`allowed-model-fallback`)
+- minimum tier floors (`sensitive-path-floor`, `failure-step-up-floor`, `default-floor`) — engine output can raise tiers, never push below a floor
+- task cost ceiling (`cost-ceiling-cap` at \$2.50 non-sensitive) and latency guard (`latency-target-guard` > 90s)
+- sticky retry (`no-switch-retry`) and step-down gate (`step-down-progress-gate`, requiring 2 consecutive clean turns)
+- cache-aware switch economics (`cache-aware-no-switch`)
 
-1. **Per request inside the Pi session.** The virtual model routes each request. Continuation and retry requests are usually sticky because switching loses cache and provider-specific reasoning state.
-2. **Sub-tasks.** Planned: delegated sub-tasks run in fresh child Pi contexts with written specs. Their models are independently routed and their usage is appended back to the parent accounting.
+## 3. Two Levels of Routing and Context Scope
 
-## Switch-cost model
+1. **Level 1 — Per-request session routing (`router/auto` in `src/index.ts`, `src/router.ts`):**
+   - *Context received:* Pi's normal session prompt, tool declarations, and branch history (untouched—the plugin never rewrites the request prefix).
+   - *Cost:* Uses warm cache on the prior physical model when within `cacheLifetimeSeconds` and no compaction occurred; switches pay cold-cache write rates.
+2. **Level 2 — Sub-task routing (`subtask` tool in `src/subtask.ts`, adapted from Pi's `subagent` example):**
+   - *Context received:* Only a self-contained written spec (`title`, `mode`, `targetPaths`, `spec`, constraints)—zero parent conversation history.
+   - *Execution & cost:* Routed via shared `evaluateDecision(..., level="subtask")` with cold-start assumptions; runs in an isolated `pi --mode json -p --no-session --no-extensions` child process (read-only tools for `explore` mode); child token/cost totals are appended back to the parent session via `pi.appendUsage({ kind: "subagent", ... })`.
 
-Before switching, the router estimates:
+## 4. Switch-Cost Model & Compaction Handling
 
-- stay cost using current model, current prefix estimate, cache warmth, and provider prices;
-- switch cost using target model with the cache treated as cold because a new model cannot use the old model's cache.
+Before every routing choice, `estimateCallCost()` (`src/cost.ts`) estimates both `stayEstimate` (warm if `previous` exists, `elapsed < cacheLifetimeSeconds * 1000`, and `!compactionSinceLastCall`) and `switchEstimate` (cold cache). Prefix size uses the latest provider-reported prompt tokens (`input + cacheRead + cacheWrite`) when available, falling back to `chars / 4`. Non-step-up switches are blocked unless estimated savings clear both `$0.01` and `8%`. Estimates are logged pre-call and joined in `message_end` with `actualUsage` in `traces/decisions.jsonl`.
 
-Inputs include prefix size, time since last call, cache lifetime, compaction state, input/output/cached-read/cache-write prices, and an estimated output size. Estimates are logged before the call; provider-reported usage is later joined for evaluation.
+**What a switch loses:** (a) provider prompt-cache prefix continuity (forcing full uncached/cache-write billing on the target model), (b) other-model thinking blocks, which Pi drops/strips across model boundaries, and (c) provider-specific reasoning signatures/tool formatting state. Changing thinking level on the *same* model keeps the model identity intact and avoids a cross-model cache rebuild.
 
-## Context integrity
+**Compaction handling:** Both Pi's `session_compact` event and `compaction` entries on `ctx.sessionManager.getBranch()` set `compactionSinceLastCall: true`, forcing `cacheWarm: false` so post-compaction calls price staying and switching on equal cold-cache footing.
 
-The plugin does not rewrite Pi's request prefix. It treats compaction as a cache reset. Sub-task specs are the only deliberate context assembly. The final design must document exactly what is lost at model switches: cache continuity, provider-specific reasoning blocks, and any provider-specific formatting state.
+## 5. Mid-Run Model-Change Finding (`@earendil-works/pi-coding-agent@1.8.0`)
 
-## Mid-run model-change finding
-
-Pending. Must be tested on the pinned Pi version and recorded here with exact method and trace path before final submission.
-
-## Current limitations
-
-- Provider prices and cache lifetimes are provisional.
-- Actual usage is not yet joined into the same JSONL decision record; final evaluation must join or complete records.
-- Sub-task routing is not implemented yet.
-- Harbor adapter integration is not implemented yet.
+- **Method:** `scripts/test-midrun-model-change.mjs` creates a real Pi `AgentSession` (`createAgentSession`) backed by `@earendil-works/pi-ai`'s `createFauxCore` provider and executes two live loop checks:
+  1. Starting on `openai/gpt-5.6-sol`, calling `await pi.setModel(luna)` inside `tool_execution_end` after a `bash` tool call, and observing which `model.id` `streamSimple` receives on the very next tool-continuation LLM call.
+  2. Loading `src/index.ts` via `DefaultResourceLoader` (`router/auto`), running a routine prompt with a `bash` tool call followed by a `src/payments/auth.ts` prompt, and validating the emitted JSONL trace (`traces/smoke-extension.jsonl`).
+- **Result (`traces/midrun-experiment.json`):** `pi.setModel()` updates `agent.state.model` immediately (`agent-session.js:2155`), so the **very next LLM call in the same turn** dispatched to `openai/gpt-5.6-luna` (`switchedImmediatelyOnNextCall: true`). Under `router/auto`, routine turns dispatched to `openai/gpt-5.6-luna` (recording `cacheRead: 1555` on continuation), and the sensitive prompt switched cleanly to `anthropic/claude-sonnet-5-5` (recording `cacheRead: 0, cacheWrite: 1596`).

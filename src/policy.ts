@@ -18,6 +18,8 @@ export function validatePolicy(policy: RouterPolicy): void {
   if (Math.max(...prices) < Math.min(...prices) * 3) {
     throw new Error("most expensive model must cost at least 3x cheapest input token price");
   }
+  if (!(policy.costCeilingUsdPerTask > 0)) throw new Error("policy.costCeilingUsdPerTask must be positive");
+  if (!(policy.latencyTargetMsPerCall > 0)) throw new Error("policy.latencyTargetMsPerCall must be positive");
   for (const model of policy.models) validateModel(model);
 }
 
@@ -51,8 +53,11 @@ export function cheapestModel(policy: RouterPolicy): PolicyModel {
 export function minimumTierModel(policy: RouterPolicy, minimumTier: number, preferredProvider?: string): PolicyModel {
   const candidates = policy.models.filter((m) => m.tier >= minimumTier);
   if (!candidates.length) return strongestModel(policy);
-  const providerCandidates = preferredProvider ? candidates.filter((m) => m.provider === preferredProvider) : [];
-  return [...(providerCandidates.length ? providerCandidates : candidates)].sort(
-    (a, b) => a.tier - b.tier || a.inputUsdPerMillion - b.inputUsdPerMillion,
-  )[0];
+  return [...candidates].sort((a, b) => {
+    if (a.tier !== b.tier) return a.tier - b.tier;
+    if (a.inputUsdPerMillion !== b.inputUsdPerMillion) return a.inputUsdPerMillion - b.inputUsdPerMillion;
+    const aPref = preferredProvider && a.provider === preferredProvider ? 0 : 1;
+    const bPref = preferredProvider && b.provider === preferredProvider ? 0 : 1;
+    return aPref - bPref;
+  })[0];
 }

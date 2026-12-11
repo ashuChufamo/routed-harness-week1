@@ -8,6 +8,7 @@ REQUIRED = {
     "schemaVersion",
     "decisionId",
     "timestamp",
+    "level",
     "engineName",
     "engineVersion",
     "policyVersion",

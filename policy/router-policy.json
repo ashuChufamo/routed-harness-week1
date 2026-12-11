@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-provisional",
+  "version": "0.2.0",
   "costCeilingUsdPerTask": 2.5,
   "latencyTargetMsPerCall": 90000,
   "minimumSavingsUsdToSwitch": 0.01,
@@ -11,20 +11,20 @@
     "thinkingLevel": "medium"
   },
   "sensitivePathPatterns": [
-    "(^|/)payments?(/|$)",
-    "(^|/)auth(/|$)",
-    "(^|/)security(/|$)"
+    "(^|[\\s/\"'\\(\\[])payments?(/|$)",
+    "(^|[\\s/\"'\\(\\[])auth(/|$)",
+    "(^|[\\s/\"'\\(\\[])security(/|$)"
   ],
   "models": [
     {
       "provider": "openai",
       "modelId": "gpt-5.6-sol",
       "tier": 3,
-      "inputUsdPerMillion": 5.0,
-      "outputUsdPerMillion": 30.0,
-      "cacheReadUsdPerMillion": 0.5,
-      "cacheWriteUsdPerMillion": 6.25,
-      "cacheLifetimeSeconds": 1800
+      "inputUsdPerMillion": 4.0,
+      "outputUsdPerMillion": 20.0,
+      "cacheReadUsdPerMillion": 0.4,
+      "cacheWriteUsdPerMillion": 5.0,
+      "cacheLifetimeSeconds": 300
     },
     {
       "provider": "openai",
@@ -34,7 +34,7 @@
       "outputUsdPerMillion": 1.2,
       "cacheReadUsdPerMillion": 0.02,
       "cacheWriteUsdPerMillion": 0.25,
-      "cacheLifetimeSeconds": 1800
+      "cacheLifetimeSeconds": 300
     },
     {
       "provider": "anthropic",
