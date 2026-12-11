@@ -24,6 +24,10 @@ Select an engine with `ROUTED_HARNESS_ENGINE=rules` (default), `cost-aware-rules
 From `routed-harness-week1/` with provider keys exported (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`):
 
 ```bash
+# Single command to run A, B, and Best on HELDOUT.md and generate traces/ + RESULTS.md:
+./scripts/run_eval.sh HELDOUT.md
+
+# Or run an individual configuration directly:
 # Config A (strongest pinned model): -a pi --ak version=1.8.0 -m openai/gpt-5.6-sol
 # Config B (cheapest pinned model):  -a pi --ak version=1.8.0 -m openai/gpt-5.6-luna
 # Config Best (routed-pi plugin):    -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol

@@ -20,6 +20,31 @@ def load_json(path: Path) -> dict[str, Any] | None:
     return json.loads(path.read_text())
 
 
+def load_policy_models(policy_path: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    if not policy_path.exists():
+        return {}
+    policy = json.loads(policy_path.read_text())
+    return {(m["provider"], m["modelId"]): m for m in policy.get("models", [])}
+
+
+def split_cost_usd(
+    model_info: dict[str, Any] | None,
+    *,
+    uncached_input: int,
+    cache_read: int,
+    cache_write: int,
+    output: int,
+) -> dict[str, float]:
+    if not model_info:
+        return {"cached": 0.0, "uncached": 0.0, "output": 0.0}
+    cached = (cache_read / 1_000_000) * float(model_info.get("cacheReadUsdPerMillion", 0.0))
+    uncached = (uncached_input / 1_000_000) * float(model_info.get("inputUsdPerMillion", 0.0)) + (
+        cache_write / 1_000_000
+    ) * float(model_info.get("cacheWriteUsdPerMillion", 0.0))
+    out = (output / 1_000_000) * float(model_info.get("outputUsdPerMillion", 0.0))
+    return {"cached": cached, "uncached": uncached, "output": out}
+
+
 def wilson_ci(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
     if total == 0:
         return (0.0, 0.0)
@@ -43,17 +68,28 @@ def paired_mcnemar_ci(a_pass: list[int], x_pass: list[int], z: float = 1.96) -> 
     return (mean, mean - z * se, mean + z * se)
 
 
-def min_detectable_drop(n: int, p_baseline: float = 0.5, alpha: float = 0.05, power: float = 0.80) -> float:
+def min_detectable_drop(n: int, p_baseline: float = 0.5) -> float:
     if n <= 0:
         return 1.0
-    # Approximate two-sided z-test minimum detectable difference in proportions
     z_alpha = 1.96
     z_beta = 0.8416
     se = math.sqrt(max(1e-9, 2 * p_baseline * (1 - p_baseline) / n))
     return min(1.0, (z_alpha + z_beta) * se)
 
 
-def summarize_config(run_dir: Path, traces: list[dict[str, Any]]) -> dict[str, Any]:
+def collect_run_traces(run_dir: Path, fallback_traces: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    discovered: list[dict[str, Any]] = []
+    for p in sorted(run_dir.glob("**/routed-harness/decisions.jsonl")):
+        discovered.extend(load_jsonl(p))
+    return discovered if discovered else fallback_traces
+
+
+def summarize_config(
+    run_dir: Path,
+    traces: list[dict[str, Any]],
+    policy_models: dict[tuple[str, str], dict[str, Any]],
+    pinned_model_key: tuple[str, str] | None = None,
+) -> dict[str, Any]:
     task_files = sorted(run_dir.glob("*/result.json"))
     passed = 0
     total = 0
@@ -81,18 +117,30 @@ def summarize_config(run_dir: Path, traces: list[dict[str, Any]]) -> dict[str, A
         outcomes_by_task[task_id] = ok
         if isinstance(data.get("duration_sec"), (int, float)):
             wall_times.append(float(data["duration_sec"]))
-        elif data.get("started_at") and data.get("finished_at"):
-            # ISO timestamp delta fallback handled externally if needed
-            pass
 
         usage = data.get("agent_result") or data
         total_cost += float(usage.get("cost_usd", 0.0) or 0.0)
-        input_tokens += int(usage.get("n_input_tokens", 0) or 0)
-        cache_read_tokens += int(usage.get("n_cache_tokens", 0) or 0)
-        output_tokens += int(usage.get("n_output_tokens", 0) or 0)
+        n_in = int(usage.get("n_input_tokens", 0) or 0)
+        n_cr = int(usage.get("n_cache_tokens", 0) or 0)
+        n_out = int(usage.get("n_output_tokens", 0) or 0)
+        # Harbor Pi's context.n_input_tokens sums input + cacheRead + cacheWrite.
+        uncached = max(0, n_in - n_cr)
+        input_tokens += uncached
+        cache_read_tokens += n_cr
+        output_tokens += n_out
+        if pinned_model_key:
+            split = split_cost_usd(
+                policy_models.get(pinned_model_key),
+                uncached_input=uncached,
+                cache_read=n_cr,
+                cache_write=0,
+                output=n_out,
+            )
+            cached_cost += split["cached"]
+            input_cost += split["uncached"]
+            output_cost += split["output"]
 
     if traces:
-        # Prefer exact decision-trace breakdown when available (Best configuration)
         t_input_cost = 0.0
         t_cached_cost = 0.0
         t_output_cost = 0.0
@@ -107,11 +155,26 @@ def summarize_config(run_dir: Path, traces: list[dict[str, Any]]) -> dict[str, A
                 switches += 1
             au = row.get("actualUsage") or {}
             if au:
-                t_in += int(au.get("input", 0) or 0)
-                t_cr += int(au.get("cacheRead", 0) or 0)
-                t_cw += int(au.get("cacheWrite", 0) or 0)
-                t_out += int(au.get("output", 0) or 0)
+                u_in = int(au.get("input", 0) or 0)
+                u_cr = int(au.get("cacheRead", 0) or 0)
+                u_cw = int(au.get("cacheWrite", 0) or 0)
+                u_out = int(au.get("output", 0) or 0)
+                t_in += u_in
+                t_cr += u_cr
+                t_cw += u_cw
+                t_out += u_out
                 t_total_cost += float(au.get("cost", 0.0) or 0.0)
+                m_key = (str(au.get("provider") or sel.get("provider") or ""), str(au.get("modelId") or sel.get("modelId") or ""))
+                split = split_cost_usd(
+                    policy_models.get(m_key),
+                    uncached_input=u_in,
+                    cache_read=u_cr,
+                    cache_write=u_cw,
+                    output=u_out,
+                )
+                t_cached_cost += split["cached"]
+                t_input_cost += split["uncached"]
+                t_output_cost += split["output"]
                 if isinstance(au.get("durationMs"), (int, float)):
                     call_latencies.append(float(au["durationMs"]))
         if t_in + t_cr + t_cw + t_out > 0:
@@ -119,8 +182,14 @@ def summarize_config(run_dir: Path, traces: list[dict[str, Any]]) -> dict[str, A
             cache_read_tokens = t_cr
             cache_write_tokens = t_cw
             output_tokens = t_out
+            cached_cost = t_cached_cost
+            input_cost = t_input_cost
+            output_cost = t_output_cost
             if t_total_cost > 0:
                 total_cost = t_total_cost
+
+    if total_cost == 0.0 and (cached_cost + input_cost + output_cost) > 0:
+        total_cost = cached_cost + input_cost + output_cost
 
     prompt_total = input_tokens + cache_read_tokens + cache_write_tokens
     cache_hit_rate = (cache_read_tokens / prompt_total) if prompt_total > 0 else 0.0
@@ -158,17 +227,64 @@ def summarize_config(run_dir: Path, traces: list[dict[str, Any]]) -> dict[str, A
     }
 
 
+def render_markdown(summary: dict[str, Any], heldout_ids: list[str]) -> str:
+    lines = [
+        "# Results",
+        "",
+        f"Held-out tasks evaluated: {len(heldout_ids)}",
+        "",
+        "| Config | Passed | Pass Rate (95% CI) | Cost / Passed Task | Cached Input USD | Uncached Input USD | Output USD | Cache Hit Rate | Median Call Latency (ms) | Median Wall Time (s) | Switches |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for cfg in ("A", "B", "Best"):
+        s = summary[cfg]
+        ci = s["pass_rate_ci95"]
+        cpp = f"${s['cost_per_passed_usd']:.4f}" if s["cost_per_passed_usd"] is not None else "n/a"
+        lat = f"{s['median_call_latency_ms']:.0f}" if s["median_call_latency_ms"] is not None else "n/a"
+        wall = f"{s['median_wall_sec']:.1f}" if s["median_wall_sec"] is not None else "n/a"
+        split = s["cost_split_usd"]
+        lines.append(
+            f"| {cfg} | {s['tasks_passed']}/{s['tasks_total']} | "
+            f"{s['pass_rate']*100:.1f}% ({ci[0]*100:.1f}%–{ci[1]*100:.1f}%) | "
+            f"{cpp} | ${split['cached']:.4f} | ${split['uncached']:.4f} | ${split['output']:.4f} | "
+            f"{s['cache_hit_rate']*100:.1f}% | {lat} | {wall} | {s['switches']} |"
+        )
+    if "paired_Best_vs_A" in summary:
+        p = summary["paired_Best_vs_A"]
+        diff, lo, hi = p["diff_ci95"]
+        lines.extend(
+            [
+                "",
+                f"- Paired pass-rate delta (`Best - A`, n={p['n']}): {diff*100:+.1f}% (95% CI {lo*100:+.1f}% to {hi*100:+.1f}%)",
+                f"- Minimum detectable drop at 80% power (alpha=0.05): {p['min_detectable_drop_80pct_power']*100:.1f}%",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate Harbor runs and decision traces.")
     parser.add_argument("--runs-dir", type=Path, default=Path("runs"))
     parser.add_argument("--traces", type=Path, default=Path("traces/decisions.jsonl"))
+    parser.add_argument("--policy", type=Path, default=Path("policy/router-policy.json"))
+    parser.add_argument("--heldout", type=Path, default=None)
+    parser.add_argument("--write-results", type=Path, default=None)
     args = parser.parse_args()
 
-    traces = load_jsonl(args.traces)
-    summary = {}
-    for cfg in ("A", "B", "Best"):
-        cfg_dir = args.runs_dir / cfg
-        summary[cfg] = summarize_config(cfg_dir, traces if cfg == "Best" else [])
+    policy_models = load_policy_models(args.policy)
+    fallback_traces = load_jsonl(args.traces)
+    best_traces = collect_run_traces(args.runs_dir / "Best", fallback_traces)
+
+    policy_raw = load_json(args.policy) or {}
+    models_sorted = sorted(policy_raw.get("models", []), key=lambda m: (m.get("tier", 1), m.get("inputUsdPerMillion", 0.0)))
+    cheapest_key = (models_sorted[0]["provider"], models_sorted[0]["modelId"]) if models_sorted else None
+    strongest_key = (models_sorted[-1]["provider"], models_sorted[-1]["modelId"]) if models_sorted else None
+
+    summary: dict[str, Any] = {
+        "A": summarize_config(args.runs_dir / "A", [], policy_models, strongest_key),
+        "B": summarize_config(args.runs_dir / "B", [], policy_models, cheapest_key),
+        "Best": summarize_config(args.runs_dir / "Best", best_traces, policy_models),
+    }
 
     common_tasks = sorted(set(summary["A"]["outcomes_by_task"]) & set(summary["Best"]["outcomes_by_task"]))
     if common_tasks:
@@ -179,6 +295,14 @@ def main() -> int:
             "diff_ci95": paired_mcnemar_ci(a_vec, best_vec),
             "min_detectable_drop_80pct_power": min_detectable_drop(len(common_tasks), summary["A"]["pass_rate"]),
         }
+
+    if args.write_results:
+        heldout_ids = (
+            [ln.strip() for ln in args.heldout.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+            if args.heldout and args.heldout.exists()
+            else common_tasks
+        )
+        args.write_results.write_text(render_markdown(summary, heldout_ids))
 
     print(json.dumps(summary, indent=2))
     return 0

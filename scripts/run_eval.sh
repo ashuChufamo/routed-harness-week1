@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HELDOUT_FILE="${1:-HELDOUT.md}"
+ENGINE="${ROUTED_HARNESS_ENGINE:-rules}"
+
+if [[ ! -f "$HELDOUT_FILE" ]]; then
+  echo "Missing $HELDOUT_FILE. Commit the shared held-out SWE-rebench task list first." >&2
+  exit 1
+fi
+
+mapfile -t TASK_IDS < <(grep -Ev '^\s*(#|$)' "$HELDOUT_FILE")
+if [[ "${#TASK_IDS[@]}" -eq 0 ]]; then
+  echo "$HELDOUT_FILE contains no task IDs." >&2
+  exit 1
+fi
+
+INCLUDE_ARGS=()
+for tid in "${TASK_IDS[@]}"; do
+  INCLUDE_ARGS+=(-i "$tid")
+done
+
+export PYTHONPATH="${PYTHONPATH:-.}"
+
+echo "Running Config A (pinned strongest: openai/gpt-5.6-sol)..."
+harbor run -d swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m openai/gpt-5.6-sol -o runs/A
+
+echo "Running Config B (pinned cheapest: openai/gpt-5.6-luna)..."
+harbor run -d swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m openai/gpt-5.6-luna -o runs/B
+
+echo "Running Config Best (adapters.routed_pi:RoutedPi, engine=$ENGINE)..."
+harbor run -d swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" -m openai/gpt-5.6-sol -o runs/Best
+
+mkdir -p traces
+: > traces/decisions.jsonl
+while IFS= read -r -d '' f; do
+  cat "$f" >> traces/decisions.jsonl
+done < <(find runs/Best -name decisions.jsonl -path '*/routed-harness/*' -print0 | sort -z)
+
+python3 scripts/validate_traces.py traces/decisions.jsonl
+python3 scripts/evaluate_runs.py --runs-dir runs --traces traces/decisions.jsonl --policy policy/router-policy.json --heldout "$HELDOUT_FILE" --write-results RESULTS.md
