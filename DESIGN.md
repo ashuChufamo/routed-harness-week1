@@ -48,3 +48,9 @@ Before every routing choice, `estimateCallCost()` (`src/cost.ts`) estimates both
   1. Starting on `openai/gpt-5.6-sol`, calling `await pi.setModel(luna)` inside `tool_execution_end` after a `bash` tool call, and observing which `model.id` `streamSimple` receives on the very next tool-continuation LLM call.
   2. Loading `src/index.ts` via `DefaultResourceLoader` (`router/auto`), running a routine prompt with a `bash` tool call followed by a `src/payments/auth.ts` prompt, and validating the emitted JSONL trace (`traces/smoke-extension.jsonl`).
 - **Result (`traces/midrun-experiment.json`):** `pi.setModel()` updates `agent.state.model` immediately (`agent-session.js:2155`), so the **very next LLM call in the same turn** dispatched to `openai/gpt-5.6-luna` (`switchedImmediatelyOnNextCall: true`). Under `router/auto`, routine turns dispatched to `openai/gpt-5.6-luna` (recording `cacheRead: 1555` on continuation), and the sensitive prompt switched cleanly to `anthropic/claude-sonnet-5-5` (recording `cacheRead: 0, cacheWrite: 1596`).
+
+## 6. Harbor Integration & Live Container Verification
+
+- `adapters/routed_pi.py` (`RoutedPi`) subclasses `harbor.agents.installed.pi:Pi` (`harbor==0.28.0`), uploads `src/` + `policy/`, links global `node_modules`, passes `--extension /opt/routed-harness/src/index.ts --provider router --model auto`, and directs `decisions.jsonl` + `receipt.txt` (written on `agent_settled` so headless `--print` runs keep receipts) into Harbor's agent logs.
+- **Verified Harbor smoke trace (`traces/harbor-smoke-decisions.jsonl`, `runs/smoke/2026-12-11__19-07-33/smoke-check__E9i3vDG/result.json`):** Completed with `reward: 1.0`, `agent_info.name: "routed-pi"`, `version: "1.8.0"`, joined real Gemini usage (`$0.00155775`), and exercised `no-switch-retry` after a live `503 UNAVAILABLE` error.
+

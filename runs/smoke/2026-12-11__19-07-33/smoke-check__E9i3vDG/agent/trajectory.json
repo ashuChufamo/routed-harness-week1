@@ -1,0 +1,192 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a265e0-27da-70ca-b0b7-ee2632383e97",
+  "agent": {
+    "name": "routed-pi",
+    "version": "1.8.0",
+    "model_name": "router/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T16:11:59.205Z",
+      "source": "user",
+      "message": "Create `/app/hello.txt` containing the exact string `ROUTED_HARBOR_OK` (no extra text), then run `cat /app/hello.txt` using bash to verify it.",
+      "extra": {
+        "pi_event_id": "95a061c2",
+        "pi_parent_id": "3a83f725"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-11T16:12:07.723Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_10928418643158582544",
+          "function_name": "write",
+          "arguments": {
+            "content": "ROUTED_HARBOR_OK",
+            "path": "/app/hello.txt"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_10928418643158582544",
+            "content": "Successfully wrote to /app/hello.txt",
+            "extra": {
+              "tool_name": "write",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1563,
+        "completion_tokens": 117,
+        "cached_tokens": 0,
+        "cost_usd": 0.00056625,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 85,
+          "pi_total_tokens": 1680
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "406baefc",
+        "pi_parent_id": "1a971a87",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "0CAca_LZHqOZkdUP7oP1mAo",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-11T16:12:16.548Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_7205700949455996971",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cat /app/hello.txt",
+            "timeout": 5
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_7205700949455996971",
+            "content": "ROUTED_HARBOR_OK",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1700,
+        "completion_tokens": 43,
+        "cached_tokens": 0,
+        "cost_usd": 0.0004894999999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 19,
+          "pi_total_tokens": 1743
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a0a3f6f9",
+        "pi_parent_id": "dae8e3a6",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "2CAca6KrBp6kxN8PzJ7q6QE",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-11T16:12:18.145Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f4f112e9",
+        "pi_parent_id": "25406775",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-11T16:13:09.873Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "The file `/app/hello.txt` has been created, and verification via `cat` returned `ROUTED_HARBOR_OK`.",
+      "metrics": {
+        "prompt_tokens": 1762,
+        "completion_tokens": 41,
+        "cached_tokens": 0,
+        "cost_usd": 0.000502,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 11,
+          "pi_total_tokens": 1803
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7a30c27a",
+        "pi_parent_id": "da4a62ef",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "5CAca4W4HoLtxs0PzavX4Qc",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "STOP"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 5025,
+    "total_completion_tokens": 201,
+    "total_cached_tokens": 0,
+    "total_cost_usd": 0.0015577499999999997,
+    "total_steps": 5,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 115,
+      "pi_total_tokens": 5226
+    }
+  }
+}

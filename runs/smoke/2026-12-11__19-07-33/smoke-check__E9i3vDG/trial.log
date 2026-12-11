@@ -1,0 +1,23 @@
+Skipping image OS validation for hb__9a62b5c0d6e2de28d19a8ca1d32b759e: docker inspect returned 1
+Running command: apt-get update && apt-get install -y curl
+Command outputs captured
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /opt/routed-harness
+Command outputs captured
+Running command: . ~/.nvm/nvm.sh && ln -sfn "$(npm root -g)" /opt/routed-harness/node_modules
+Command outputs captured
+Running command: pi_instruction_7103a22c27c140faa3be87a466052918="$PI_INSTRUCTION_7103A22C27C140FAA3BE87A466052918"; unset PI_INSTRUCTION_7103A22C27C140FAA3BE87A466052918; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions /logs/agent/routed-harness && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_7103a22c27c140faa3be87a466052918" | pi --print --mode json --session-dir /logs/agent/pi/sessions --provider router --model auto --extension /opt/routed-harness/src/index.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/smoke/2026-12-11__19-07-33/smoke-check__E9i3vDG/agent/trajectory.json
+Collecting main service artifacts

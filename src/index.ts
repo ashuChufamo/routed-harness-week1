@@ -8,7 +8,7 @@ import { loadPolicy } from "./policy.ts";
 import { formatReceipt, formatRecentDecisions } from "./receipt.ts";
 import { makeRoute } from "./router.ts";
 import { registerSubtaskTool } from "./subtask.ts";
-import { appendDecisionTrace, traceDir } from "./trace.ts";
+import { appendDecisionTrace, traceDir, writeReceiptFile } from "./trace.ts";
 import type { ActualUsage, DecisionEngine, DecisionTrace } from "./types.ts";
 
 function usageFromAssistantMessage(message: any): ActualUsage | undefined {
@@ -128,7 +128,9 @@ export default function routedHarness(pi: ExtensionAPI) {
     const rows = completedSessionTraces.length
       ? completedSessionTraces
       : readTraceRows(decisionsFile, activeSessionId);
-    ctx.ui.notify(formatReceipt(rows, policy), "info");
+    const receiptText = formatReceipt(rows, policy);
+    writeReceiptFile(receiptText);
+    ctx.ui.notify(receiptText, "info");
   });
 
   pi.registerCommand("route", {

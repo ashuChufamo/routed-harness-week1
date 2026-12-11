@@ -218,6 +218,11 @@ async function testExtensionVirtualModel() {
 
     const smokeOut = resolve(process.cwd(), "traces/smoke-extension.jsonl");
     writeFileSync(smokeOut, readFileSync(decisionsFile, "utf8"), "utf8");
+    const receiptFile = resolve(traceDir, "receipt.txt");
+    const receiptWritten = readFileSync(receiptFile, "utf8").trim();
+    if (!receiptWritten.includes("Routed receipt:")) {
+      throw new Error("Expected receipt.txt to be written on agent_settled");
+    }
     rmSync(traceDir, { recursive: true, force: true });
 
     return {

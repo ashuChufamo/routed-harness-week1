@@ -31,7 +31,7 @@ From `routed-harness-week1/` with provider keys exported (`OPENAI_API_KEY`, `ANT
 # Config A (strongest pinned model): -a pi --ak version=1.8.0 -m openai/gpt-5.6-sol
 # Config B (cheapest pinned model):  -a pi --ak version=1.8.0 -m openai/gpt-5.6-luna
 # Config Best (routed-pi plugin):    -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol
-PYTHONPATH=. harbor run -d swe-rebench-leaderboard $(printf ' -i %s' $(cat HELDOUT.md)) -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol -o runs/Best
+PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i %s' $(cat HELDOUT.md)) -a adapters.routed_pi:RoutedPi --ak engine=rules -m openai/gpt-5.6-sol -o runs/Best
 ```
 
 (Verify against `HELDOUT.md` once the program team shares the task list. Harbor container runs have not yet been executed locally; see `KNOWN_GAPS.md`.)

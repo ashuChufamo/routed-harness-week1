@@ -36,6 +36,7 @@ _FORWARDED_ENV_KEYS = (
 
 class RoutedPiOptions(PiOptions):
     engine: str | None = None
+    policy_path: str | None = None
 
 
 class RoutedPi(Pi):
@@ -60,6 +61,11 @@ class RoutedPi(Pi):
         )
         await environment.upload_dir(_REPO_ROOT / "src", (_REMOTE_PLUGIN_DIR / "src").as_posix())
         await environment.upload_dir(_REPO_ROOT / "policy", (_REMOTE_PLUGIN_DIR / "policy").as_posix())
+        if self.options.policy_path:
+            await environment.upload_file(
+                Path(self.options.policy_path).resolve(),
+                (_REMOTE_PLUGIN_DIR / "policy/router-policy.json").as_posix(),
+            )
         await environment.upload_file(
             _REPO_ROOT / "package.json",
             (_REMOTE_PLUGIN_DIR / "package.json").as_posix(),
