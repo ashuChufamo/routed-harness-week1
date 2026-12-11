@@ -3,6 +3,15 @@ set -euo pipefail
 
 HELDOUT_FILE="${1:-HELDOUT.md}"
 ENGINE="${ROUTED_HARNESS_ENGINE:-rules}"
+MAX_TURNS="${HARBOR_MAX_TURNS:-30}"
+CONCURRENCY="${HARBOR_CONCURRENCY:-1}"
+
+if [[ -f ".env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+fi
 
 if [[ ! -f "$HELDOUT_FILE" ]]; then
   echo "Missing $HELDOUT_FILE. Commit the shared held-out SWE-rebench task list first." >&2
@@ -23,13 +32,13 @@ done
 export PYTHONPATH="${PYTHONPATH:-.}"
 
 echo "Running Config A (pinned strongest: google/gemini-3.5-flash)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m google/gemini-3.5-flash -o runs/A
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash -o runs/A
 
 echo "Running Config B (pinned cheapest paid: google/gemini-3.1-flash-lite)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a pi --ak version=1.8.0 -m google/gemini-3.1-flash-lite -o runs/B
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.1-flash-lite -o runs/B
 
 echo "Running Config Best (adapters.routed_pi:RoutedPi, engine=$ENGINE)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" -m google/gemini-3.5-flash -o runs/Best
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash -o runs/Best
 
 mkdir -p traces
 : > traces/decisions.jsonl

@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import statistics
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,32 @@ def load_policy_models(policy_path: Path) -> dict[tuple[str, str], dict[str, Any
         return {}
     policy = json.loads(policy_path.read_text())
     return {(m["provider"], m["modelId"]): m for m in policy.get("models", [])}
+
+
+def parse_duration_sec(data: dict[str, Any]) -> float | None:
+    if isinstance(data.get("duration_sec"), (int, float)):
+        return float(data["duration_sec"])
+    start = data.get("started_at")
+    end = data.get("finished_at")
+    if isinstance(start, str) and isinstance(end, str):
+        try:
+            t0 = datetime.fromisoformat(start.replace("Z", "+00:00"))
+            t1 = datetime.fromisoformat(end.replace("Z", "+00:00"))
+            return max(0.0, (t1 - t0).total_seconds())
+        except ValueError:
+            return None
+    return None
+
+
+def find_trial_result_files(run_dir: Path) -> list[Path]:
+    if not run_dir.exists():
+        return []
+    results = []
+    for p in sorted(run_dir.rglob("result.json")):
+        data = load_json(p)
+        if data and isinstance(data.get("task_name"), str):
+            results.append(p)
+    return results
 
 
 def split_cost_usd(
@@ -79,9 +106,29 @@ def min_detectable_drop(n: int, p_baseline: float = 0.5) -> float:
 
 def collect_run_traces(run_dir: Path, fallback_traces: list[dict[str, Any]]) -> list[dict[str, Any]]:
     discovered: list[dict[str, Any]] = []
-    for p in sorted(run_dir.glob("**/routed-harness/decisions.jsonl")):
-        discovered.extend(load_jsonl(p))
+    if run_dir.exists():
+        for p in sorted(run_dir.rglob("routed-harness/decisions.jsonl")):
+            discovered.extend(load_jsonl(p))
     return discovered if discovered else fallback_traces
+
+
+def extract_pi_call_latencies(trial_dir: Path) -> list[float]:
+    pi_txt = trial_dir / "agent" / "pi.txt"
+    if not pi_txt.exists():
+        return []
+    latencies: list[float] = []
+    for line in pi_txt.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") == "message_end":
+            msg = ev.get("message") or {}
+            if msg.get("role") == "assistant" and isinstance(msg.get("durationMs"), (int, float)):
+                latencies.append(float(msg["durationMs"]))
+    return latencies
 
 
 def summarize_config(
@@ -90,7 +137,7 @@ def summarize_config(
     policy_models: dict[tuple[str, str], dict[str, Any]],
     pinned_model_key: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
-    task_files = sorted(run_dir.glob("*/result.json"))
+    task_files = find_trial_result_files(run_dir)
     passed = 0
     total = 0
     wall_times: list[float] = []
@@ -109,21 +156,24 @@ def summarize_config(
     for rf in task_files:
         data = load_json(rf) or {}
         total += 1
-        task_id = rf.parent.name
+        task_id = str(data.get("task_name") or rf.parent.name)
         verifier = data.get("verifier_result") or {}
         rewards = verifier.get("rewards") or {}
         ok = 1 if (rewards.get("reward", 0) or 0) > 0 or data.get("passed") else 0
         passed += ok
         outcomes_by_task[task_id] = ok
-        if isinstance(data.get("duration_sec"), (int, float)):
-            wall_times.append(float(data["duration_sec"]))
+        dur = parse_duration_sec(data)
+        if dur is not None:
+            wall_times.append(dur)
+
+        if not traces:
+            call_latencies.extend(extract_pi_call_latencies(rf.parent))
 
         usage = data.get("agent_result") or data
         total_cost += float(usage.get("cost_usd", 0.0) or 0.0)
         n_in = int(usage.get("n_input_tokens", 0) or 0)
         n_cr = int(usage.get("n_cache_tokens", 0) or 0)
         n_out = int(usage.get("n_output_tokens", 0) or 0)
-        # Harbor Pi's context.n_input_tokens sums input + cacheRead + cacheWrite.
         uncached = max(0, n_in - n_cr)
         input_tokens += uncached
         cache_read_tokens += n_cr
@@ -164,7 +214,10 @@ def summarize_config(
                 t_cw += u_cw
                 t_out += u_out
                 t_total_cost += float(au.get("cost", 0.0) or 0.0)
-                m_key = (str(au.get("provider") or sel.get("provider") or ""), str(au.get("modelId") or sel.get("modelId") or ""))
+                m_key = (
+                    str(au.get("provider") or sel.get("provider") or ""),
+                    str(au.get("modelId") or sel.get("modelId") or ""),
+                )
                 split = split_cost_usd(
                     policy_models.get(m_key),
                     uncached_input=u_in,
@@ -233,8 +286,8 @@ def render_markdown(summary: dict[str, Any], heldout_ids: list[str]) -> str:
         "",
         f"Held-out tasks evaluated: {len(heldout_ids)}",
         "",
-        "| Config | Passed | Pass Rate (95% CI) | Cost / Passed Task | Cached Input USD | Uncached Input USD | Output USD | Cache Hit Rate | Median Call Latency (ms) | Median Wall Time (s) | Switches |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Config | Passed | Pass Rate (95% CI) | Total Cost USD | Cost / Passed Task | Cached Input USD | Uncached Input USD | Output USD | Cache Hit Rate | Median Call Latency (ms) | Median Wall Time (s) | Switches |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for cfg in ("A", "B", "Best"):
         s = summary[cfg]
@@ -246,9 +299,16 @@ def render_markdown(summary: dict[str, Any], heldout_ids: list[str]) -> str:
         lines.append(
             f"| {cfg} | {s['tasks_passed']}/{s['tasks_total']} | "
             f"{s['pass_rate']*100:.1f}% ({ci[0]*100:.1f}%–{ci[1]*100:.1f}%) | "
-            f"{cpp} | ${split['cached']:.4f} | ${split['uncached']:.4f} | ${split['output']:.4f} | "
+            f"${s['total_cost_usd']:.4f} | {cpp} | ${split['cached']:.4f} | ${split['uncached']:.4f} | ${split['output']:.4f} | "
             f"{s['cache_hit_rate']*100:.1f}% | {lat} | {wall} | {s['switches']} |"
         )
+    lines.extend(["", "## Per-Task Outcomes", "", "| Task ID | A | B | Best |", "|---|---|---|---|"])
+    for tid in heldout_ids:
+        a_res = "PASS" if summary["A"]["outcomes_by_task"].get(tid) else ("FAIL" if tid in summary["A"]["outcomes_by_task"] else "MISSING")
+        b_res = "PASS" if summary["B"]["outcomes_by_task"].get(tid) else ("FAIL" if tid in summary["B"]["outcomes_by_task"] else "MISSING")
+        best_res = "PASS" if summary["Best"]["outcomes_by_task"].get(tid) else ("FAIL" if tid in summary["Best"]["outcomes_by_task"] else "MISSING")
+        lines.append(f"| `{tid}` | {a_res} | {b_res} | {best_res} |")
+
     if "paired_Best_vs_A" in summary:
         p = summary["paired_Best_vs_A"]
         diff, lo, hi = p["diff_ci95"]
