@@ -37,18 +37,19 @@ PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i swe
 ```
 
 - **Frozen historical `v0.3.0` evaluation (`n=5` held-out):** `RESULTS.md`, `runs/{A,B,Best}`, `traces/decisions.jsonl`, `PREDICTIONS.md`, `FAILURES.md`.
-- **Post-evaluation `v0.4.0` verification & separate experiments:** `RESULTS_V040.md`, `evaluations/v0.4.0/`, `PREDICTIONS_V040.md`, `IMPROVEMENTS.md`, `INTERVIEW_CLARIFICATIONS.md`, `RUBRIC_AUDIT.md`, `FINAL_AUDIT.md`.
+- **Post-evaluation `v0.4.0` / `v0.4.1-remediation` verification & audits:** `RESULTS_V040.md`, `evaluations/v0.4.0/`, `PREDICTIONS_V040.md`, `SUBMISSION_VERSION_AUDIT.md`, `GRADING_REMEDIATION.md`, `POLICY_ENFORCEMENT_MAP.md`, `CALIBRATION_AUDIT.md`, `REGRESSION_REPORT.md`, `FINAL_RUBRIC_AUDIT.md`, `INTERVIEW_SOURCE_OF_TRUTH.md`, `SUBMISSION_READINESS.md`.
 
 ## Local Verification Commands
 
 ```bash
 npm run check                                           # TypeScript check (tsc --noEmit)
-npm run smoke                                           # Deterministic router smoke checks
-npm test                                                # Unit, policy-invariant, switch-economics, Gemini compat & isolation tests (25/25)
+npm run smoke                                           # Deterministic router smoke checks (5/5)
+npm test                                                # Unit, policy-invariant, switch-economics, Gemini compat, isolation & validators tests (30/30)
 npm run test:midrun                                     # Controlled Pi 1.8.0 AgentSession mid-run setModel() & extension test
 python3 scripts/validate_traces.py traces/decisions.jsonl
 python3 scripts/validate_results.py                     # Validate HELDOUT.md vs runs/{A,B,Best} vs RESULTS.md vs traces/decisions.jsonl
-npm run evaluate                                        # Parse runs/ and traces/ into evaluation summary
+python3 scripts/validate_claims.py                      # Validate CLAIMS.md, Brier math, and git preregistration order
+npm run evaluate                                        # Strict HELDOUT.md validation + summary metrics
 npm run replay                                          # Replay policy changes against recorded traces (--mode v03 / v04)
 ```
 

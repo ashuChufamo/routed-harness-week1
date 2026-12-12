@@ -1,7 +1,7 @@
-# Routed Harness Design (`v0.4.0-post-eval`)
+# Routed Harness Design (`v0.4.1-remediation`)
 
-Pinned platform: `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`), `harbor==0.28.0` (`adapters.routed_pi:RoutedPi` extending `harbor.agents.installed.pi:Pi`), Node `v24.22.0`, Docker `29.10.1`.  
-*(Note: Original held-out submission ran frozen `v0.3.0-frozen`; `v0.4.0` improvements live on `v0.4.0-post-eval` without altering historical `runs/` or `traces/decisions.jsonl`.)*
+Pinned platform: `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`), `harbor==0.28.0` (`adapters.routed_pi:RoutedPi` extending `harbor.agents.installed.pi:Pi`), Node `v24.22.0`, Docker `29.10.1`. `ROUTER_VERSION = "0.4.1"`.  
+*(Note: Original held-out submission ran frozen `v0.3.0-frozen`; `v0.4.0`/`v0.4.1` improvements preserve historical `runs/` and `traces/decisions.jsonl` untouched.)*
 
 ## 1. Engines and Shared Interface
 
@@ -39,7 +39,17 @@ For prefix size $P$ (measured `lastPromptTokens` or fallback `chars / 4`), estim
 - **Switch (`google/gemini-3.5-flash`, cold):** $4305 \times \$1.50/\text{M} = \$0.0064575$ (uncached input) $+ 4305 \times \$0 = \$0$ (cache write) $+ 900 \times \$9.00/\text{M} = \$0.008100$ (output) $= \mathbf{\$0.0145575}$ (`$0.014557`), a **`9.61×`** cost jump (`$0.0145575 / $0.001515225`).
 - Note: `estimateCallCost()` explicitly computes `cacheWriteTokens * cacheWriteUsdPerMillion`; Google's configured write rate in `router-policy.json` is `$0.00/M` (synthetic non-zero write premiums are verified in `tests/switch-economics.test.mjs`).
 
-**Compaction & Switch Losses:** Both `session_compact` and branch `compaction` entries force `stayState = "compacted"`, `warm = false`. Switching models loses: (a) prompt-cache prefix continuity, (b) other-model thinking blocks, and (c) Gemini `thoughtSignature` across distinct model IDs. Effort-only changes on the same model preserve cache and signatures.
+**Compaction & Switch Losses (`cacheStateFor` Transition Lifecycle):** Both `session_compact` (`compactionResetPending = true`) and branch `compaction` entries force `compactionSinceLastCall = true` (`stayState = "compacted"`, `warm = false`), even within the `300s` TTL.
+
+| Event | Expected `cacheState.state` | Expected `cacheState.warm` | Cost Effect |
+|---|---|---|---|
+| Initial request (`reason="user"` or `subtask`) | `initial` | `false` | Full uncached input + cache write baseline |
+| Normal continuation within TTL (`< 300s`) | `warm` | `true` | Prefix billed at discounted `cacheReadUsdPerMillion` |
+| Session compaction (`session_compact` / entry) | Invalidates cache (`compactionSinceLastCall: true`) | Reset for next decision | Triggers post-compaction cold state |
+| First post-compaction request (even `< 300s`) | `compacted` | `false` | Treated as cold; `coldMinimumSavingsRatio` (`2%`) applies |
+| Subsequent eligible continuation (`< 300s`) | `warm` | `true` | Restores warm cache-read pricing on same model |
+
+Switching models loses: (a) prompt-cache prefix continuity (`"cross-provider"` when changing providers), (b) other-model thinking blocks, and (c) Gemini `thoughtSignature` across distinct model IDs. Effort-only changes on the same model preserve cache and signatures. Every trace records `routerVersion`, `mandatoryMinimumTier`, `blockedReason`, `violatedConstraints`, and `rejectedCandidates` when blocked (`policy-no-eligible-model`).
 
 ## 5. Gemini `thought_signature` Root Cause (`@earendil-works/pi-ai@1.8.0`)
 

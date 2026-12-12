@@ -31,7 +31,7 @@ The pool spans two live providers (`google` and `openrouter`) with a **6×** pai
    - **Warm-cache gate (`cache-aware-no-switch`):** Non-escalation switches while staying is warm require estimated savings `>= $0.01` (`warmMinimumSavingsUsd`) **and** `>= 8%` (`warmMinimumSavingsRatio`) after adding `switchingOverheadUsd`.
    - **Cold-cache gate (`cold-cache-switch-allowed` vs `cold-cache-stay`):** When the current stay cache is already cold (`expired` or `compacted`), staying also pays full uncached input + cache write, so switches require only `>= $0.00` (`coldMinimumSavingsUsd`) and `>= 2%` (`coldMinimumSavingsRatio`)—avoiding arbitrary zero-benefit churn (`cold-cache-stay`) while enabling cheaper transitions once warm savings no longer exist.
    - **Forced escalation:** Mandatory step-ups proceed despite negative single-call economics (`+step-up-despite-switch-cost` when warm, `+cold-cache-escalation` when cold).
-8. **Final invariant check (`assertPolicyInvariants`):** Rejects any outcome not in `policy.models`, below `effectiveMinTier`, violating `sensitiveMinimumTier`, or incompatible with historical tool signatures.
+8. **Final invariant check (`assertPolicyInvariants`):** Rejects any outcome not in `policy.models`, below `effectiveMinTier`, violating `sensitiveMinimumTier`, or incompatible with historical tool signatures. Every blocked decision (`ROUTER_VERSION = 0.4.1`) logs `taskOutcome: "blocked"`, `blockedReason`, `violatedConstraints`, and per-candidate `rejectedCandidates`, preventing provider/subtask execution while preserving conversation history.
 
 ## Human visibility and control
 
