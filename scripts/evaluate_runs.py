@@ -322,12 +322,73 @@ def render_markdown(summary: dict[str, Any], heldout_ids: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def validate_heldout_runs(
+    runs_dir: Path,
+    heldout_path: Path,
+    best_traces: list[dict[str, Any]],
+    strongest_key: tuple[str, str] | None,
+    cheapest_key: tuple[str, str] | None,
+) -> list[str]:
+    """Validate strict HELDOUT.md coverage, duplicates, and cross-configuration isolation."""
+    errors: list[str] = []
+    heldout = [ln.strip() for ln in heldout_path.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    heldout_set = set(heldout)
+
+    if runs_dir.exists():
+        extra_cfgs = sorted(p.name for p in runs_dir.iterdir() if p.is_dir() and p.name not in ("A", "B", "Best"))
+        if extra_cfgs:
+            errors.append(f"{runs_dir}: unexpected config directories mixed with held-out runs: {extra_cfgs}")
+
+    for cfg in ("A", "B", "Best"):
+        cfg_dir = runs_dir / cfg
+        if not cfg_dir.exists():
+            errors.append(f"missing {runs_dir / cfg} directory")
+            continue
+        files = find_trial_result_files(cfg_dir)
+        seen_tasks: list[str] = []
+        for rf in files:
+            data = load_json(rf) or {}
+            tid = str(data.get("task_name") or rf.parent.name).split("/")[-1]
+            if tid not in heldout_set:
+                errors.append(f"{cfg}: unknown task ID not in {heldout_path.name}: {tid}")
+            seen_tasks.append(tid)
+            rewards = (data.get("verifier_result") or {}).get("rewards") or {}
+            if "reward" in rewards and rewards["reward"] not in (0, 1, 0.0, 1.0):
+                errors.append(f"{cfg}/{tid}: invalid reward value {rewards['reward']}")
+
+            # Cross-configuration contamination checks
+            agent_cfg = ((data.get("config") or {}).get("agent") or {})
+            agent_name = str(agent_cfg.get("name") or "")
+            model_name = str(agent_cfg.get("model_name") or "")
+            has_routed_trace = (rf.parent / "agent" / "routed-harness" / "decisions.jsonl").exists()
+            if cfg == "Best":
+                if "RoutedPi" not in agent_name and not has_routed_trace:
+                    errors.append(f"{cfg}/{tid}: cross-config contamination (missing RoutedPi or routed-harness trace)")
+            else:
+                if "RoutedPi" in agent_name or has_routed_trace:
+                    errors.append(f"{cfg}/{tid}: cross-config contamination (routed agent artifact inside pinned baseline {cfg})")
+                expected_key = strongest_key if cfg == "A" else cheapest_key
+                if expected_key and model_name and expected_key[1] not in model_name:
+                    errors.append(f"{cfg}/{tid}: expected pinned model {expected_key[1]}, got {model_name}")
+
+        if len(seen_tasks) != len(set(seen_tasks)):
+            errors.append(f"{cfg}: duplicate task evaluations found: {seen_tasks}")
+        missing = sorted(heldout_set - set(seen_tasks))
+        if missing:
+            errors.append(f"{cfg}: missing held-out task IDs: {missing}")
+
+    if not best_traces:
+        errors.append("Best: no decision trace records found")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate Harbor runs and decision traces.")
     parser.add_argument("--runs-dir", type=Path, default=Path("runs"))
     parser.add_argument("--traces", type=Path, default=Path("traces/decisions.jsonl"))
     parser.add_argument("--policy", type=Path, default=Path("policy/router-policy.json"))
     parser.add_argument("--heldout", type=Path, default=None)
+    parser.add_argument("--allow-non-heldout", action="store_true", help="Do not fail on non-HELDOUT validation errors")
     parser.add_argument("--write-results", type=Path, default=None)
     parser.add_argument("--write-json", type=Path, default=None)
     args = parser.parse_args()
@@ -357,7 +418,25 @@ def main() -> int:
             "min_detectable_drop_80pct_power": min_detectable_drop(len(common_tasks), summary["A"]["pass_rate"]),
         }
 
-    if args.write_results:
+    validation_errors: list[str] = []
+    if args.heldout and args.heldout.exists():
+        validation_errors = validate_heldout_runs(
+            runs_dir=args.runs_dir,
+            heldout_path=args.heldout,
+            best_traces=best_traces,
+            strongest_key=strongest_key,
+            cheapest_key=cheapest_key,
+        )
+        for cfg in ("A", "B", "Best"):
+            split = summary[cfg]["cost_split_usd"]
+            recomputed = split["cached"] + split["uncached"] + split["output"]
+            if abs(recomputed - summary[cfg]["total_cost_usd"]) > 1e-4:
+                validation_errors.append(
+                    f"{cfg}: cost split mismatch ({recomputed:.6f} vs total {summary[cfg]['total_cost_usd']:.6f})"
+                )
+        summary["validation"] = {"ok": len(validation_errors) == 0, "errors": validation_errors}
+
+    if args.write_results and (not validation_errors or args.allow_non_heldout):
         heldout_ids = (
             [ln.strip() for ln in args.heldout.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
             if args.heldout and args.heldout.exists()
@@ -369,6 +448,8 @@ def main() -> int:
         args.write_json.write_text(json.dumps(summary, indent=2) + "\n")
 
     print(json.dumps(summary, indent=2))
+    if validation_errors and not args.allow_non_heldout:
+        return 1
     return 0
 
 

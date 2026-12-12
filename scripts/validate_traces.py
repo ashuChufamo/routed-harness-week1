@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Validate routed-harness decision JSONL records (v0.3.0 and v0.4.0 backward-compatible)."""
 import json
+import re
 import sys
 from pathlib import Path
+
+SECRET_RE = re.compile(r"(sk-or-v1-|AIzaSy|AQ\.Ab8RN|Ashu@)")
 
 REQUIRED_V03 = {
     "schemaVersion",
@@ -60,6 +63,13 @@ def validate_records(path: Path) -> tuple[int, list[str]]:
                 for field in ("cacheReadTokens", "cacheWriteTokens", "cacheWriteCostUsd", "totalCostUsd"):
                     if field not in est:
                         errors.append(f"line {lineno}: {est_key} missing '{field}'")
+
+        if rec.get("taskOutcome") == "blocked":
+            for bfield in ("blockedReason", "violatedConstraints", "rejectedCandidates"):
+                if bfield not in rec:
+                    errors.append(f"line {lineno}: blocked trace missing '{bfield}'")
+        if SECRET_RE.search(line):
+            errors.append(f"line {lineno}: potential credential/secret detected in trace record")
 
     ids = [r.get("decisionId") for r in rows if r.get("decisionId")]
     if len(ids) != len(set(ids)):

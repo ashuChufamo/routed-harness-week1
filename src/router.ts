@@ -5,7 +5,9 @@ import { findPolicyModel, resolveSwitchEconomics, strongestModel } from "./polic
 import { appendDecisionTrace } from "./trace.ts";
 import type {
   CacheStateStatus,
+  CandidateRejection,
   CompatibilityGuardInfo,
+  CostEstimate,
   DecisionEngine,
   DecisionTrace,
   EngineInput,
@@ -17,6 +19,8 @@ import type {
   SubtaskMode,
   ThinkingLevel,
 } from "./types.ts";
+
+export const ROUTER_VERSION = "0.4.1";
 
 export interface RouterState {
   compactionCount: number;
@@ -391,6 +395,114 @@ function compactionCount(ctx: any): number {
   }
 }
 
+export function collectCandidateRejections(args: {
+  policy: RouterPolicy;
+  minTier: number;
+  level: RoutingLevel;
+  features: SessionFeatures;
+  costCeilingTriggered?: boolean;
+  hardBaseFloor?: number;
+  unavailableRegistryKeys?: ReadonlySet<string>;
+}): CandidateRejection[] {
+  return args.policy.models.map((m) => {
+    const reasons: string[] = [];
+    if (m.tier < args.minTier) {
+      reasons.push(`tier ${m.tier} < mandatoryMinimumTier ${args.minTier}`);
+    }
+    if (args.features.sensitive && m.tier < args.policy.floors.sensitiveMinimumTier) {
+      reasons.push(`tier ${m.tier} < sensitiveMinimumTier ${args.policy.floors.sensitiveMinimumTier}`);
+    }
+    if (args.costCeilingTriggered && args.hardBaseFloor !== undefined && m.tier > args.hardBaseFloor) {
+      reasons.push(`tier ${m.tier} > hardBaseFloor ${args.hardBaseFloor} under cost ceiling`);
+    }
+    const compat = hasIncompatibleGoogleToolHistory(args.level, args.features, m.provider, m.modelId);
+    if (compat.incompatible) {
+      reasons.push(`compatibility: ${compat.reason}`);
+    }
+    if (args.unavailableRegistryKeys?.has(`${m.provider}/${m.modelId}`)) {
+      reasons.push("missing from Pi modelRegistry / credentials unavailable");
+    }
+    return {
+      provider: m.provider,
+      modelId: m.modelId,
+      tier: m.tier,
+      reasons: reasons.length ? reasons : ["eligible"],
+    };
+  });
+}
+
+function buildBlockedTrace(args: {
+  level: RoutingLevel;
+  reason: EngineInput["reason"];
+  engine: DecisionEngine;
+  policy: RouterPolicy;
+  engineInput: EngineInput;
+  rawSuggestion: EngineSuggestion;
+  candidateRef: { provider: string; modelId: string; thinkingLevel: ThinkingLevel };
+  mandatoryMinimumTier: number;
+  blockedReason: string;
+  violatedConstraints: string[];
+  rejectedCandidates: CandidateRejection[];
+  subtask?: { title: string; mode: SubtaskMode; targetPaths: string[]; specChars: number };
+  prefixTokens: number;
+  estimatedCacheLossUsd: number;
+  stayEstimate: CostEstimate;
+  cache: ReturnType<typeof cacheStateFor>;
+  compatibilityGuard: CompatibilityGuardInfo;
+  sessionId?: string;
+}): DecisionTrace {
+  return {
+    schemaVersion: 1,
+    decisionId: randomUUID(),
+    sessionId: args.sessionId,
+    ...(process.env.HARBOR_TASK_ID || process.env.TASK_ID
+      ? { taskId: process.env.HARBOR_TASK_ID ?? process.env.TASK_ID }
+      : {}),
+    routerVersion: ROUTER_VERSION,
+    timestamp: new Date().toISOString(),
+    level: args.level,
+    engineName: args.engine.name,
+    engineVersion: args.engine.version,
+    policyVersion: args.policy.version,
+    requestReason: args.reason,
+    engineInputs: {
+      ...args.engineInput,
+      features: {
+        ...args.engineInput.features,
+        userText: `[sha256:${hashText(engineInputHashSafe(args.engineInput.features.userText))}]`,
+        latestText: `[sha256:${hashText(engineInputHashSafe(args.engineInput.features.latestText))}]`,
+      },
+    },
+    engineOutput: args.rawSuggestion,
+    mandatoryMinimumTier: args.mandatoryMinimumTier,
+    policyRuleFired: "policy-no-eligible-model",
+    decisionRule: "policy-no-eligible-model",
+    overrideReason: args.blockedReason,
+    blockedReason: args.blockedReason,
+    violatedConstraints: args.violatedConstraints,
+    rejectedCandidates: args.rejectedCandidates,
+    selected: args.candidateRef,
+    previous: args.engineInput.previous,
+    ...(args.subtask ? { subtask: args.subtask } : {}),
+    prefixTokens: args.prefixTokens,
+    estimatedCacheLossUsd: args.estimatedCacheLossUsd,
+    expectedSavingsUsd: 0,
+    expectedSavingsRatio: 0,
+    stayEstimate: args.stayEstimate,
+    switchEstimate: args.stayEstimate,
+    cacheState: {
+      ...args.cache,
+      state: args.cache.stayState,
+    },
+    compatibilityGuard: args.compatibilityGuard,
+    taskOutcome: "blocked",
+  };
+}
+
+function engineInputHashSafe(value: string): string {
+  return typeof value === "string" ? value : "";
+}
+
 function assertPolicyInvariants(args: {
   policy: RouterPolicy;
   selected: EngineSuggestion;
@@ -457,42 +569,6 @@ export async function evaluateDecision(args: {
 
   const floors = computeMandatoryFloors(engineInput);
   const rawSuggestion = await args.engine.suggest(engineInput);
-  const floored = enforceFloors(rawSuggestion, engineInput);
-  const ceilingApplied = applyCeilingAndLatency(
-    floored.suggestion,
-    engineInput,
-    floored.rule,
-    floored.overrideReason,
-  );
-  const noSwitch = applyNoSwitchRules(
-    ceilingApplied.suggestion,
-    engineInput,
-    floors.effectiveMinTier,
-    ceilingApplied.costCeilingTriggered,
-    ceilingApplied.overrideReason,
-  );
-  const finalSuggestion: EngineSuggestion = { ...noSwitch.suggestion };
-
-  let policyRuleFired = noSwitch.rule ?? ceilingApplied.rule;
-  let overrideReason: string | null = noSwitch.overrideReason;
-  let selectedPolicyModel = findPolicyModel(args.policy, finalSuggestion.provider, finalSuggestion.modelId);
-  if (!selectedPolicyModel) {
-    throw new PolicyViolationError(`selected model is not in policy: ${finalSuggestion.provider}/${finalSuggestion.modelId}`);
-  }
-
-  // Gemini thought_signature / cross-model tool-history compatibility guard.
-  const initialCompat = hasIncompatibleGoogleToolHistory(
-    args.level,
-    args.features,
-    selectedPolicyModel.provider,
-    selectedPolicyModel.modelId,
-  );
-  let compatibilityGuard: CompatibilityGuardInfo = {
-    checked: true,
-    compatible: !initialCompat.incompatible,
-    applied: false,
-    reason: initialCompat.reason,
-  };
 
   const cache = cacheStateFor({
     level: args.level,
@@ -503,13 +579,11 @@ export async function evaluateDecision(args: {
     previousCompactionCount: args.previousCompactionCount,
     compactionResetPending: args.compactionResetPending,
   });
-
   const prefixSource = args.features.lastPromptTokens ? "measured" : "heuristic";
   const prefixTokens =
     args.level === "subtask"
       ? args.features.prefixTokensEstimate
       : args.features.lastPromptTokens ?? args.features.prefixTokensEstimate;
-
   const stayBaselineModel = priorPolicyModel ?? strongestModel(args.policy);
   const stayEstimate = estimateCallCost({
     model: stayBaselineModel,
@@ -525,6 +599,169 @@ export async function evaluateDecision(args: {
           cacheWarm: cache.warm,
         })
       : 0;
+
+  let floored: ReturnType<typeof enforceFloors>;
+  try {
+    floored = enforceFloors(rawSuggestion, engineInput);
+  } catch (err) {
+    if (err instanceof PolicyViolationError && !err.trace) {
+      const violated: string[] = [`mandatoryMinimumTier>=${floors.mandatoryMinTier}`];
+      if (args.features.sensitive) violated.push(`sensitiveMinimumTier>=${args.policy.floors.sensitiveMinimumTier}`);
+      if (hasFailureSignal(args.features)) violated.push(`failedStepUpMinimumTier>=${args.policy.floors.failedStepUpMinimumTier}`);
+      const blockedTrace = buildBlockedTrace({
+        level: args.level,
+        reason: args.reason,
+        engine: args.engine,
+        policy: args.policy,
+        engineInput,
+        rawSuggestion,
+        candidateRef: {
+          provider: rawSuggestion.provider,
+          modelId: rawSuggestion.modelId,
+          thinkingLevel: rawSuggestion.thinkingLevel,
+        },
+        mandatoryMinimumTier: floors.effectiveMinTier,
+        blockedReason: err.message,
+        violatedConstraints: violated,
+        rejectedCandidates: collectCandidateRejections({
+          policy: args.policy,
+          minTier: floors.mandatoryMinTier,
+          level: args.level,
+          features: args.features,
+        }),
+        subtask: args.subtask,
+        prefixTokens,
+        estimatedCacheLossUsd,
+        stayEstimate,
+        cache,
+        compatibilityGuard: {
+          checked: false,
+          compatible: false,
+          applied: false,
+          reason: err.message,
+        },
+        sessionId: args.sessionId,
+      });
+      throw new PolicyViolationError(err.message, blockedTrace);
+    }
+    throw err;
+  }
+
+  let ceilingApplied: ReturnType<typeof applyCeilingAndLatency>;
+  try {
+    ceilingApplied = applyCeilingAndLatency(
+      floored.suggestion,
+      engineInput,
+      floored.rule,
+      floored.overrideReason,
+    );
+  } catch (err) {
+    if (err instanceof PolicyViolationError && !err.trace) {
+      const blockedTrace = buildBlockedTrace({
+        level: args.level,
+        reason: args.reason,
+        engine: args.engine,
+        policy: args.policy,
+        engineInput,
+        rawSuggestion,
+        candidateRef: {
+          provider: floored.suggestion.provider,
+          modelId: floored.suggestion.modelId,
+          thinkingLevel: floored.suggestion.thinkingLevel,
+        },
+        mandatoryMinimumTier: floors.effectiveMinTier,
+        blockedReason: err.message,
+        violatedConstraints: [`hardBaseFloor>=${floors.hardBaseFloor}`, `costCeilingUsdPerTask=${args.policy.costCeilingUsdPerTask}`],
+        rejectedCandidates: collectCandidateRejections({
+          policy: args.policy,
+          minTier: floors.hardBaseFloor,
+          level: args.level,
+          features: args.features,
+          costCeilingTriggered: floors.costCeilingTriggered,
+          hardBaseFloor: floors.hardBaseFloor,
+        }),
+        subtask: args.subtask,
+        prefixTokens,
+        estimatedCacheLossUsd,
+        stayEstimate,
+        cache,
+        compatibilityGuard: {
+          checked: false,
+          compatible: false,
+          applied: false,
+          reason: err.message,
+        },
+        sessionId: args.sessionId,
+      });
+      throw new PolicyViolationError(err.message, blockedTrace);
+    }
+    throw err;
+  }
+
+  const noSwitch = applyNoSwitchRules(
+    ceilingApplied.suggestion,
+    engineInput,
+    floors.effectiveMinTier,
+    ceilingApplied.costCeilingTriggered,
+    ceilingApplied.overrideReason,
+  );
+  const finalSuggestion: EngineSuggestion = { ...noSwitch.suggestion };
+
+  let policyRuleFired = noSwitch.rule ?? ceilingApplied.rule;
+  let overrideReason: string | null = noSwitch.overrideReason;
+  let selectedPolicyModel = findPolicyModel(args.policy, finalSuggestion.provider, finalSuggestion.modelId);
+  if (!selectedPolicyModel) {
+    const blockedReason = `selected model is not in policy: ${finalSuggestion.provider}/${finalSuggestion.modelId}`;
+    const blockedTrace = buildBlockedTrace({
+      level: args.level,
+      reason: args.reason,
+      engine: args.engine,
+      policy: args.policy,
+      engineInput,
+      rawSuggestion,
+      candidateRef: {
+        provider: finalSuggestion.provider,
+        modelId: finalSuggestion.modelId,
+        thinkingLevel: finalSuggestion.thinkingLevel,
+      },
+      mandatoryMinimumTier: floors.effectiveMinTier,
+      blockedReason,
+      violatedConstraints: ["allowlist"],
+      rejectedCandidates: collectCandidateRejections({
+        policy: args.policy,
+        minTier: floors.effectiveMinTier,
+        level: args.level,
+        features: args.features,
+      }),
+      subtask: args.subtask,
+      prefixTokens,
+      estimatedCacheLossUsd,
+      stayEstimate,
+      cache,
+      compatibilityGuard: {
+        checked: false,
+        compatible: false,
+        applied: false,
+        reason: blockedReason,
+      },
+      sessionId: args.sessionId,
+    });
+    throw new PolicyViolationError(blockedReason, blockedTrace);
+  }
+
+  // Gemini thought_signature / cross-model tool-history compatibility guard.
+  const initialCompat = hasIncompatibleGoogleToolHistory(
+    args.level,
+    args.features,
+    selectedPolicyModel.provider,
+    selectedPolicyModel.modelId,
+  );
+  let compatibilityGuard: CompatibilityGuardInfo = {
+    checked: true,
+    compatible: !initialCompat.incompatible,
+    applied: false,
+    reason: initialCompat.reason,
+  };
 
   if (initialCompat.incompatible) {
     const prevCompat =
@@ -550,45 +787,38 @@ export async function evaluateDecision(args: {
         );
 
     if (!compatiblePreferredTier) {
-      const blockedTrace: DecisionTrace = {
-        schemaVersion: 1,
-        decisionId: randomUUID(),
-        sessionId: args.sessionId,
-        timestamp: new Date().toISOString(),
+      const violated: string[] = [`mandatoryMinimumTier>=${floors.effectiveMinTier}`, "gemini-thought-signature-compatibility"];
+      if (args.features.sensitive) violated.push(`sensitiveMinimumTier>=${args.policy.floors.sensitiveMinimumTier}`);
+      if (hasFailureSignal(args.features)) violated.push(`failedStepUpMinimumTier>=${args.policy.floors.failedStepUpMinimumTier}`);
+      const blockedReason = `compatibility block: ${initialCompat.reason}; no compatible model >= tier ${floors.effectiveMinTier}`;
+      const blockedTrace = buildBlockedTrace({
         level: args.level,
-        engineName: args.engine.name,
-        engineVersion: args.engine.version,
-        policyVersion: args.policy.version,
-        requestReason: args.reason,
-        engineInputs: {
-          ...engineInput,
-          features: {
-            ...engineInput.features,
-            userText: `[sha256:${hashText(engineInput.features.userText)}]`,
-            latestText: `[sha256:${hashText(engineInput.features.latestText)}]`,
-          },
-        },
-        engineOutput: rawSuggestion,
-        policyRuleFired: "policy-no-eligible-model",
-        decisionRule: "policy-no-eligible-model",
-        overrideReason: `compatibility block: ${initialCompat.reason}; no compatible model >= tier ${floors.effectiveMinTier}`,
-        selected: {
+        reason: args.reason,
+        engine: args.engine,
+        policy: args.policy,
+        engineInput,
+        rawSuggestion,
+        candidateRef: {
           provider: selectedPolicyModel.provider,
           modelId: selectedPolicyModel.modelId,
           thinkingLevel: finalSuggestion.thinkingLevel,
         },
-        previous: engineInput.previous,
-        ...(args.subtask ? { subtask: args.subtask } : {}),
+        mandatoryMinimumTier: floors.effectiveMinTier,
+        blockedReason,
+        violatedConstraints: violated,
+        rejectedCandidates: collectCandidateRejections({
+          policy: args.policy,
+          minTier: floors.effectiveMinTier,
+          level: args.level,
+          features: args.features,
+          costCeilingTriggered: ceilingApplied.costCeilingTriggered,
+          hardBaseFloor: floors.hardBaseFloor,
+        }),
+        subtask: args.subtask,
         prefixTokens,
         estimatedCacheLossUsd,
-        expectedSavingsUsd: 0,
-        expectedSavingsRatio: 0,
         stayEstimate,
-        switchEstimate: stayEstimate,
-        cacheState: {
-          ...cache,
-          state: cache.stayState,
-        },
+        cache,
         compatibilityGuard: {
           checked: true,
           compatible: false,
@@ -596,8 +826,8 @@ export async function evaluateDecision(args: {
           reason: `${initialCompat.reason}; no compatible model >= tier ${floors.effectiveMinTier}`,
           blockedModel: { provider: selectedPolicyModel.provider, modelId: selectedPolicyModel.modelId },
         },
-        taskOutcome: "blocked",
-      };
+        sessionId: args.sessionId,
+      });
       throw new PolicyViolationError(
         `no compatible model satisfies floor tier>=${floors.effectiveMinTier}: ${initialCompat.reason}`,
         blockedTrace,
@@ -681,13 +911,51 @@ export async function evaluateDecision(args: {
     }
   }
 
-  selectedPolicyModel = assertPolicyInvariants({
-    policy: args.policy,
-    selected: finalSuggestion,
-    effectiveMinTier: floors.effectiveMinTier,
-    level: args.level,
-    features: args.features,
-  });
+  try {
+    selectedPolicyModel = assertPolicyInvariants({
+      policy: args.policy,
+      selected: finalSuggestion,
+      effectiveMinTier: floors.effectiveMinTier,
+      level: args.level,
+      features: args.features,
+    });
+  } catch (err) {
+    if (err instanceof PolicyViolationError && !err.trace) {
+      const blockedTrace = buildBlockedTrace({
+        level: args.level,
+        reason: args.reason,
+        engine: args.engine,
+        policy: args.policy,
+        engineInput,
+        rawSuggestion,
+        candidateRef: {
+          provider: finalSuggestion.provider,
+          modelId: finalSuggestion.modelId,
+          thinkingLevel: finalSuggestion.thinkingLevel,
+        },
+        mandatoryMinimumTier: floors.effectiveMinTier,
+        blockedReason: err.message,
+        violatedConstraints: [`mandatoryMinimumTier>=${floors.effectiveMinTier}`],
+        rejectedCandidates: collectCandidateRejections({
+          policy: args.policy,
+          minTier: floors.effectiveMinTier,
+          level: args.level,
+          features: args.features,
+          costCeilingTriggered: ceilingApplied.costCeilingTriggered,
+          hardBaseFloor: floors.hardBaseFloor,
+        }),
+        subtask: args.subtask,
+        prefixTokens,
+        estimatedCacheLossUsd,
+        stayEstimate,
+        cache,
+        compatibilityGuard,
+        sessionId: args.sessionId,
+      });
+      throw new PolicyViolationError(err.message, blockedTrace);
+    }
+    throw err;
+  }
 
   const finalSameModel =
     args.level === "session" &&
@@ -702,6 +970,10 @@ export async function evaluateDecision(args: {
     schemaVersion: 1,
     decisionId,
     sessionId: args.sessionId,
+    ...(process.env.HARBOR_TASK_ID || process.env.TASK_ID
+      ? { taskId: process.env.HARBOR_TASK_ID ?? process.env.TASK_ID }
+      : {}),
+    routerVersion: ROUTER_VERSION,
     timestamp: new Date().toISOString(),
     level: args.level,
     engineName: args.engine.name,
@@ -717,6 +989,7 @@ export async function evaluateDecision(args: {
       },
     },
     engineOutput: finalSuggestion,
+    mandatoryMinimumTier: floors.effectiveMinTier,
     policyRuleFired,
     decisionRule: policyRuleFired,
     overrideReason,
@@ -753,6 +1026,7 @@ export function makeRoute(args: {
   consumeCompactionReset?: () => boolean;
   getSessionId?: () => string | undefined;
   onDecision?: (trace: DecisionTrace) => void;
+  onBlockedDecision?: (trace: DecisionTrace) => void;
 }) {
   return async function route(request: any, ctx: any) {
     const engine = args.engines[args.engineName] ?? args.engines.rules;
@@ -800,7 +1074,8 @@ export function makeRoute(args: {
       });
     } catch (err) {
       if (err instanceof PolicyViolationError && err.trace) {
-        if (args.onDecision) args.onDecision(err.trace);
+        if (args.onBlockedDecision) args.onBlockedDecision(err.trace);
+        else if (args.onDecision) args.onDecision(err.trace);
         else appendDecisionTrace(err.trace);
       }
       throw err;
@@ -809,9 +1084,35 @@ export function makeRoute(args: {
     const { trace, finalSuggestion } = evaluated;
     const model = ctx.modelRegistry.find(finalSuggestion.provider, finalSuggestion.modelId);
     if (!model) {
-      throw new Error(
-        `model not in Pi catalog or credentials unavailable: ${finalSuggestion.provider}/${finalSuggestion.modelId}`,
-      );
+      const unavailable = new Set<string>();
+      for (const candidate of args.policy.models) {
+        if (!ctx.modelRegistry.find(candidate.provider, candidate.modelId)) {
+          unavailable.add(`${candidate.provider}/${candidate.modelId}`);
+        }
+      }
+      const blockedReason = `model not in Pi catalog or credentials unavailable: ${finalSuggestion.provider}/${finalSuggestion.modelId}`;
+      const blockedTrace: DecisionTrace = {
+        ...trace,
+        decisionId: randomUUID(),
+        routerVersion: ROUTER_VERSION,
+        policyRuleFired: "policy-no-eligible-model",
+        decisionRule: "policy-no-eligible-model",
+        overrideReason: blockedReason,
+        blockedReason,
+        violatedConstraints: ["provider-registry-availability"],
+        rejectedCandidates: collectCandidateRejections({
+          policy: args.policy,
+          minTier: trace.mandatoryMinimumTier ?? args.policy.floors.defaultMinimumTier,
+          level: "session",
+          features,
+          unavailableRegistryKeys: unavailable,
+        }),
+        taskOutcome: "blocked",
+      };
+      if (args.onBlockedDecision) args.onBlockedDecision(blockedTrace);
+      else if (args.onDecision) args.onDecision(blockedTrace);
+      else appendDecisionTrace(blockedTrace);
+      throw new PolicyViolationError(blockedReason, blockedTrace);
     }
 
     if (args.onDecision) args.onDecision(trace);

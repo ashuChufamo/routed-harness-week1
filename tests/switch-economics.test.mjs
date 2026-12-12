@@ -322,3 +322,202 @@ test("exact savings threshold boundaries and forced escalation override", async 
   assert.equal(forcedCold.trace.selected.modelId, "gemini-3.5-flash");
   assert.match(forcedCold.trace.policyRuleFired, /cold-cache-escalation/);
 });
+
+
+test("identical candidate rejected when warm and accepted when cold, plus small-prefix warm stay and zero-denominator guard", async () => {
+  const engineToCheap = {
+    name: "mock-cheap",
+    version: "1.0.0",
+    suggest: () => ({
+      provider: "google",
+      modelId: "gemini-3.1-flash-lite",
+      thinkingLevel: "low",
+      confidence: 0.9,
+      rationale: "try cheaper tier",
+      signals: ["routine"],
+    }),
+  };
+  const sharedFeatures = {
+    userText: "Refactor helper formatting",
+    latestText: "ok",
+    turnCount: 3,
+    failedCommands: 0,
+    failingTests: 0,
+    repeatedEditRegions: 0,
+    turnsWithoutProgress: 0,
+    consecutiveProgressTurns: 3,
+    sensitive: false,
+    sensitiveMatches: [],
+    compactionCount: 0,
+    prefixTokensEstimate: 12000,
+    lastPromptTokens: 12000,
+    cumulativeCostUsd: 0.02,
+  };
+  const now = Date.now();
+
+  // Warm cache: 12,000 warm tokens on gemini-3.8-flash make switching to 3.1-flash-lite cost MORE -> rejected.
+  const warmChoice = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: sharedFeatures,
+    previous: { provider: "google", modelId: "gemini-3.8-flash", thinkingLevel: "medium" },
+    policy,
+    engine: engineToCheap,
+    compactionCount: 0,
+    latestAssistantTimestamp: now - 5000,
+  });
+  assert.equal(warmChoice.trace.cacheState.state, "warm");
+  assert.equal(warmChoice.trace.selected.modelId, "gemini-3.8-flash");
+  assert.equal(warmChoice.trace.policyRuleFired, "cache-aware-no-switch");
+
+  // Exact same candidate & prefix with expired TTL (>300s): cold stay loses cache read -> switch accepted!
+  const coldChoice = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: sharedFeatures,
+    previous: { provider: "google", modelId: "gemini-3.8-flash", thinkingLevel: "medium" },
+    policy,
+    engine: engineToCheap,
+    compactionCount: 0,
+    latestAssistantTimestamp: now - 400000,
+  });
+  assert.equal(coldChoice.trace.cacheState.state, "expired");
+  assert.equal(coldChoice.trace.selected.modelId, "gemini-3.1-flash-lite");
+  assert.match(coldChoice.trace.policyRuleFired, /cold-cache-switch-allowed/);
+
+  // Small prefix (500 tokens) even with $0 target under warm cache stays because savings < $0.01.
+  const smallWarm = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: { ...sharedFeatures, prefixTokensEstimate: 500, lastPromptTokens: 500 },
+    previous: { provider: "google", modelId: "gemini-3.8-flash", thinkingLevel: "medium" },
+    policy,
+    engine: {
+      name: "mock-free",
+      version: "1.0.0",
+      suggest: () => ({
+        provider: "openrouter",
+        modelId: "nvidia/nemotron-3-ultra-550b-a5b:free",
+        thinkingLevel: "medium",
+        confidence: 0.9,
+        rationale: "zero-cost target",
+        signals: ["routine"],
+      }),
+    },
+    compactionCount: 0,
+    latestAssistantTimestamp: now - 5000,
+  });
+  assert.equal(smallWarm.trace.selected.modelId, "gemini-3.8-flash");
+  assert.equal(smallWarm.trace.policyRuleFired, "cache-aware-no-switch");
+
+  // Zero-denominator guard ($0 stay cost -> ratio=0 < 2%, avoids zero-value switching churn).
+  const zeroStay = estimateCallCost({
+    model: {
+      provider: "openrouter",
+      modelId: "free-a",
+      tier: 2,
+      inputUsdPerMillion: 0,
+      outputUsdPerMillion: 0,
+      cacheReadUsdPerMillion: 0,
+      cacheWriteUsdPerMillion: 0,
+      cacheLifetimeSeconds: 300,
+    },
+    prefixTokens: 1000,
+    cacheWarm: false,
+  });
+  const zeroSwitch = estimateCallCost({
+    model: {
+      provider: "openrouter",
+      modelId: "free-b",
+      tier: 2,
+      inputUsdPerMillion: 0,
+      outputUsdPerMillion: 0,
+      cacheReadUsdPerMillion: 0,
+      cacheWriteUsdPerMillion: 0,
+      cacheLifetimeSeconds: 300,
+    },
+    prefixTokens: 1000,
+    cacheWarm: false,
+  });
+  const zeroVerdict = switchIsWorthIt({
+    stay: zeroStay,
+    switchCost: zeroSwitch,
+    cacheWarm: false,
+    switchEconomics: policy.switchEconomics,
+  });
+  assert.equal(zeroVerdict.savingsRatio, 0);
+  assert.equal(zeroVerdict.allowed, false);
+});
+
+test("cache state lifecycle transitions: initial -> warm -> compacted -> subsequent warm continuation", async () => {
+  const now = Date.now();
+  const baseFeat = {
+    userText: "Work on task",
+    latestText: "step",
+    turnCount: 0,
+    failedCommands: 0,
+    failingTests: 0,
+    repeatedEditRegions: 0,
+    turnsWithoutProgress: 0,
+    consecutiveProgressTurns: 1,
+    sensitive: false,
+    sensitiveMatches: [],
+    compactionCount: 0,
+    prefixTokensEstimate: 500,
+    cumulativeCostUsd: 0,
+  };
+
+  const initial = await evaluateDecision({
+    level: "session",
+    reason: "user",
+    features: baseFeat,
+    policy,
+    engine: rulesEngine,
+    compactionCount: 0,
+  });
+  assert.equal(initial.trace.cacheState.state, "initial");
+  assert.equal(initial.trace.cacheState.warm, false);
+
+  const warm = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: { ...baseFeat, turnCount: 1, lastPromptTokens: 2000 },
+    previous: { provider: "google", modelId: "gemini-3.1-flash-lite", thinkingLevel: "low" },
+    policy,
+    engine: rulesEngine,
+    compactionCount: 0,
+    latestAssistantTimestamp: now - 5000,
+  });
+  assert.equal(warm.trace.cacheState.state, "warm");
+  assert.equal(warm.trace.cacheState.warm, true);
+
+  const postCompact = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: { ...baseFeat, turnCount: 2, compactionCount: 1, lastPromptTokens: 800 },
+    previous: { provider: "google", modelId: "gemini-3.1-flash-lite", thinkingLevel: "low" },
+    policy,
+    engine: rulesEngine,
+    compactionCount: 1,
+    previousCompactionCount: 0,
+    compactionResetPending: true,
+    latestAssistantTimestamp: now - 3000,
+  });
+  assert.equal(postCompact.trace.cacheState.state, "compacted");
+  assert.equal(postCompact.trace.cacheState.warm, false);
+
+  const nextWarm = await evaluateDecision({
+    level: "session",
+    reason: "continuation",
+    features: { ...baseFeat, turnCount: 3, compactionCount: 1, lastPromptTokens: 1200 },
+    previous: { provider: "google", modelId: "gemini-3.1-flash-lite", thinkingLevel: "low" },
+    policy,
+    engine: rulesEngine,
+    compactionCount: 1,
+    previousCompactionCount: 1,
+    compactionResetPending: false,
+    latestAssistantTimestamp: now - 3000,
+  });
+  assert.equal(nextWarm.trace.cacheState.state, "warm");
+  assert.equal(nextWarm.trace.cacheState.warm, true);
+});

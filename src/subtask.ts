@@ -4,7 +4,7 @@ import * as path from "node:path";
 import type { ExtensionAPI, JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
-import { evaluateDecision } from "./router.ts";
+import { evaluateDecision, PolicyViolationError } from "./router.ts";
 import { appendDecisionTrace } from "./trace.ts";
 import type {
   ActualUsage,
@@ -322,20 +322,28 @@ export function registerSubtaskTool(
               ? ["read", "grep", "find", "ls", "bash"]
               : ["read", "bash", "edit", "write", "grep", "find", "ls"];
       } else {
-        const planned = await planSubtaskRoute({
-          params,
-          policy: deps.policy,
-          engine,
-          parentPrevious,
-          cumulativeCostUsd: deps.getCumulativeCostUsd(),
-          sessionId: deps.getSessionId(),
-        });
-        trace = planned.trace;
-        prompt = planned.prompt;
-        tools = planned.tools;
-        selectedProvider = trace.selected.provider;
-        selectedModelId = trace.selected.modelId;
-        selectedThinking = trace.selected.thinkingLevel;
+        try {
+          const planned = await planSubtaskRoute({
+            params,
+            policy: deps.policy,
+            engine,
+            parentPrevious,
+            cumulativeCostUsd: deps.getCumulativeCostUsd(),
+            sessionId: deps.getSessionId(),
+          });
+          trace = planned.trace;
+          prompt = planned.prompt;
+          tools = planned.tools;
+          selectedProvider = trace.selected.provider;
+          selectedModelId = trace.selected.modelId;
+          selectedThinking = trace.selected.thinkingLevel;
+        } catch (err) {
+          if (err instanceof PolicyViolationError && err.trace) {
+            appendDecisionTrace(err.trace);
+            deps.recordCompletedTrace(err.trace);
+          }
+          throw err;
+        }
       }
 
       const outcome = await runIsolatedSubtask({

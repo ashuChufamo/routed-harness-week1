@@ -156,10 +156,19 @@ export interface CompatibilityGuardInfo {
   };
 }
 
+export interface CandidateRejection {
+  provider: string;
+  modelId: string;
+  tier: number;
+  reasons: string[];
+}
+
 export interface DecisionTrace {
   schemaVersion: 1;
   decisionId: string;
   sessionId?: string;
+  taskId?: string;
+  routerVersion?: string;
   timestamp: string;
   level: RoutingLevel;
   engineName: string;
@@ -168,9 +177,13 @@ export interface DecisionTrace {
   requestReason: string;
   engineInputs: EngineInput;
   engineOutput: EngineSuggestion;
+  mandatoryMinimumTier?: number;
   policyRuleFired: string;
   decisionRule: string;
   overrideReason: string | null;
+  blockedReason?: string;
+  violatedConstraints?: string[];
+  rejectedCandidates?: CandidateRejection[];
   selected: {
     provider: string;
     modelId: string;

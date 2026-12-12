@@ -77,6 +77,10 @@ export default function routedHarness(pi: ExtensionAPI) {
       },
       getSessionId: () => activeSessionId,
       onDecision: (trace) => pendingDecisions.push(trace),
+      onBlockedDecision: (trace) => {
+        appendDecisionTrace(trace);
+        completedSessionTraces.push(trace);
+      },
     }),
   });
 

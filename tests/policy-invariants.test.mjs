@@ -7,7 +7,7 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { interopDefault: true });
 const { loadPolicy } = jiti("../src/policy.ts");
-const { evaluateDecision, PolicyViolationError } = jiti("../src/router.ts");
+const { evaluateDecision, makeRoute, PolicyViolationError } = jiti("../src/router.ts");
 const { createHostedClassifierEngine } = jiti("../src/engines/classifier.ts");
 const { rulesEngine } = jiti("../src/engines/rules.ts");
 const { costAwareEngine } = jiti("../src/engines/costAware.ts");
@@ -302,4 +302,110 @@ test("TypeScript evaluateDecision and Python replay_policy.py agree 100% on shar
   } finally {
     rmSync(tmpPath, { force: true });
   }
+});
+
+
+test("fail-closed blocked decisions emit structured constraints, candidate rejections, and preserve conversation", async () => {
+  // 1. enforceFloors impossible constraint records structured blocked trace with candidate rejections.
+  const onlyTier1 = structuredClone(policy);
+  onlyTier1.models = onlyTier1.models.filter((m) => m.tier === 1);
+  const blockedTraces = [];
+  const route = makeRoute({
+    policy: onlyTier1,
+    engines: { rules: rulesEngine },
+    engineName: "rules",
+    isDisabled: () => false,
+    onBlockedDecision: (t) => blockedTraces.push(t),
+  });
+
+  await assert.rejects(
+    () =>
+      route(
+        {
+          reason: "user",
+          messages: [{ role: "user", content: "Edit src/payments/settle.ts", timestamp: Date.now() }],
+          state: {},
+        },
+        {
+          sessionManager: { getBranch: () => [], getSessionId: () => "blk-1" },
+          modelRegistry: { find: (p, id) => ({ provider: p, id }) },
+        },
+      ),
+    (err) => {
+      assert.ok(err instanceof PolicyViolationError);
+      assert.ok(err.trace);
+      assert.equal(err.trace.taskOutcome, "blocked");
+      assert.ok(err.trace.violatedConstraints?.some((v) => v.includes("sensitiveMinimumTier")));
+      assert.equal(err.trace.rejectedCandidates?.length, 1);
+      assert.match(err.trace.rejectedCandidates[0].reasons.join(";"), /mandatoryMinimumTier|sensitiveMinimumTier/);
+      return true;
+    },
+  );
+  assert.equal(blockedTraces.length, 1);
+  assert.equal(blockedTraces[0].policyRuleFired, "policy-no-eligible-model");
+
+  // 2. Provider missing from Pi modelRegistry fails closed with provider-registry-availability blocked trace.
+  const registryBlocked = [];
+  const missingProviderRoute = makeRoute({
+    policy,
+    engines: { rules: rulesEngine },
+    engineName: "rules",
+    isDisabled: () => false,
+    onBlockedDecision: (t) => registryBlocked.push(t),
+  });
+  await assert.rejects(
+    () =>
+      missingProviderRoute(
+        {
+          reason: "user",
+          messages: [{ role: "user", content: "Check readme", timestamp: Date.now() }],
+          state: {},
+        },
+        {
+          sessionManager: { getBranch: () => [], getSessionId: () => "blk-reg" },
+          modelRegistry: { find: () => undefined },
+        },
+      ),
+    (err) => err instanceof PolicyViolationError && err.trace?.violatedConstraints?.includes("provider-registry-availability"),
+  );
+  assert.equal(registryBlocked.length, 1);
+  assert.equal(registryBlocked[0].taskOutcome, "blocked");
+
+  // 3. Invalid/empty engine suggestion safely falls back to floor-compliant model when eligible model exists.
+  const bogusEngine = {
+    name: "bogus",
+    version: "0.1.0",
+    suggest: () => ({
+      provider: "",
+      modelId: "",
+      thinkingLevel: "off",
+      confidence: 0,
+      rationale: "malformed",
+      signals: [],
+    }),
+  };
+  const recovered = await evaluateDecision({
+    level: "session",
+    reason: "user",
+    features: {
+      userText: "Fix src/auth/session.ts",
+      latestText: "Fix src/auth/session.ts",
+      turnCount: 0,
+      failedCommands: 0,
+      failingTests: 0,
+      repeatedEditRegions: 0,
+      turnsWithoutProgress: 0,
+      consecutiveProgressTurns: 0,
+      sensitive: true,
+      sensitiveMatches: ["auth"],
+      compactionCount: 0,
+      prefixTokensEstimate: 400,
+      cumulativeCostUsd: 0,
+    },
+    policy,
+    engine: bogusEngine,
+    compactionCount: 0,
+  });
+  assert.equal(recovered.trace.selected.provider, "openrouter");
+  assert.match(recovered.trace.policyRuleFired, /allowed-model-fallback/);
 });

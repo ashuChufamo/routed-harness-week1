@@ -174,10 +174,25 @@ def replay_record_v04(
 
     chosen = by_key.get((suggestion.get("provider"), suggestion.get("modelId")))
     rule = "engine-suggestion-allowed"
+    is_fallback = False
     if not chosen:
+        is_fallback = True
         chosen = pick_minimum_tier(models, mandatory_min_tier)
         if not chosen:
-            raise RuntimeError(f"No allowlisted model satisfies floor tier >= {mandatory_min_tier}")
+            return {
+                "decisionId": rec.get("decisionId"),
+                "original": rec.get("selected"),
+                "replayed": None,
+                "originalRule": rec.get("policyRuleFired"),
+                "replayedRule": "policy-no-eligible-model",
+                "changed": True,
+                "blocked": True,
+                "fallback": True,
+                "floorViolation": False,
+                "compatibilityActivated": False,
+                "coldCacheChanged": False,
+                "estimatedCostDeltaUsd": 0.0,
+            }
         elevated = mandatory_min_tier > floors["defaultMinimumTier"]
         rule = (
             f"allowed-model-fallback+{'sensitive-path-floor' if sensitive_floor >= failure_floor else 'failure-step-up-floor'}"
@@ -185,15 +200,42 @@ def replay_record_v04(
             else "allowed-model-fallback"
         )
     elif chosen["tier"] < mandatory_min_tier:
+        is_fallback = True
         chosen = pick_minimum_tier(models, mandatory_min_tier, preferred_provider=chosen.get("provider"))
         if not chosen:
-            raise RuntimeError(f"No allowlisted model satisfies floor tier >= {mandatory_min_tier}")
+            return {
+                "decisionId": rec.get("decisionId"),
+                "original": rec.get("selected"),
+                "replayed": None,
+                "originalRule": rec.get("policyRuleFired"),
+                "replayedRule": "policy-no-eligible-model",
+                "changed": True,
+                "blocked": True,
+                "fallback": True,
+                "floorViolation": False,
+                "compatibilityActivated": False,
+                "coldCacheChanged": False,
+                "estimatedCostDeltaUsd": 0.0,
+            }
         rule = "sensitive-path-floor" if sensitive_floor >= failure_floor else "failure-step-up-floor"
 
     if cost_ceiling_triggered:
         ceiling_model = pick_minimum_tier(models, hard_base_floor)
         if not ceiling_model:
-            raise RuntimeError(f"No allowlisted model satisfies hard base floor >= {hard_base_floor}")
+            return {
+                "decisionId": rec.get("decisionId"),
+                "original": rec.get("selected"),
+                "replayed": None,
+                "originalRule": rec.get("policyRuleFired"),
+                "replayedRule": "policy-no-eligible-model",
+                "changed": True,
+                "blocked": True,
+                "fallback": False,
+                "floorViolation": False,
+                "compatibilityActivated": False,
+                "coldCacheChanged": False,
+                "estimatedCostDeltaUsd": 0.0,
+            }
         if chosen["tier"] > ceiling_model["tier"]:
             chosen = ceiling_model
             rule = "cost-ceiling-cap"
@@ -234,6 +276,8 @@ def replay_record_v04(
                     "originalRule": rec.get("policyRuleFired"),
                     "replayedRule": "policy-no-eligible-model",
                     "changed": True,
+                    "blocked": True,
+                    "fallback": is_fallback,
                     "floorViolation": False,
                     "compatibilityActivated": True,
                     "coldCacheChanged": False,
@@ -296,6 +340,8 @@ def replay_record_v04(
         "originalRule": rec.get("policyRuleFired"),
         "replayedRule": rule,
         "changed": changed,
+        "blocked": False,
+        "fallback": is_fallback,
         "floorViolation": False,
         "compatibilityActivated": compat_activated,
         "coldCacheChanged": cold_cache_changed,
@@ -323,20 +369,28 @@ def run_replay(rows: list[dict[str, Any]], policy: dict[str, Any], mode: str = "
             if entry not in origins:
                 origins.append(entry)
 
-    changed = [r for r in replayed if r["changed"]]
-    floor_violations = sum(1 for r in replayed if r["floorViolation"])
+    blocked = [r for r in replayed if r.get("blocked")]
+    successful = [r for r in replayed if not r.get("blocked")]
+    changed_successful = [r for r in successful if r["changed"]]
+    changed_all = [r for r in replayed if r["changed"]]
+    floor_violations = sum(1 for r in successful if r["floorViolation"])
+    fallback_decisions = sum(1 for r in replayed if r.get("fallback") or r["replayedRule"] == "allowed-model-fallback")
     compat_activations = sum(1 for r in replayed if r["compatibilityActivated"])
-    cold_cache_changes = sum(1 for r in replayed if r["coldCacheChanged"])
-    est_delta_usd = sum(float(r["estimatedCostDeltaUsd"]) for r in replayed)
+    cold_cache_changes = sum(1 for r in successful if r["coldCacheChanged"])
+    est_delta_usd = sum(float(r["estimatedCostDeltaUsd"]) for r in successful)
     return {
         "mode": "v04" if use_v04 else "v03",
         "total": len(replayed),
-        "changed": len(changed),
+        "successfulDecisions": len(successful),
+        "blockedDecisions": len(blocked),
+        "fallbackDecisions": fallback_decisions,
+        "changed": len(changed_successful),
+        "changedIncludingBlocked": len(changed_all),
         "floorViolations": floor_violations,
         "compatibilityActivations": compat_activations,
         "coldCacheChanges": cold_cache_changes,
         "estimatedCostDeltaUsd": round(est_delta_usd, 6),
-        "diffs": changed[:25],
+        "diffs": changed_all[:25],
     }
 
 
