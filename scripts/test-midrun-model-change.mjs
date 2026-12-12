@@ -105,7 +105,7 @@ async function testMidrunSetModel() {
 }
 
 async function testExtensionVirtualModel() {
-  const traceDir = resolve(process.cwd(), "traces/.smoke-tmp");
+  const traceDir = resolve(process.cwd(), "smoke-artifacts/.smoke-tmp");
   mkdirSync(traceDir, { recursive: true });
   const decisionsFile = resolve(traceDir, "decisions.jsonl");
   rmSync(decisionsFile, { force: true });
@@ -218,7 +218,7 @@ async function testExtensionVirtualModel() {
     await session.prompt("Rename a UI button label.");
     await session.prompt("Fix signature verification in src/payments/auth.ts.");
 
-    const smokeOut = resolve(process.cwd(), "traces/smoke-extension.jsonl");
+    const smokeOut = resolve(process.cwd(), "smoke-artifacts/smoke-extension.jsonl");
     writeFileSync(smokeOut, readFileSync(decisionsFile, "utf8"), "utf8");
     const receiptFile = resolve(traceDir, "receipt.txt");
     const receiptWritten = readFileSync(receiptFile, "utf8").trim();
@@ -242,7 +242,7 @@ async function main() {
   const midrun = await testMidrunSetModel();
   const ext = await testExtensionVirtualModel();
   const report = { timestamp: new Date().toISOString(), midrun, ext };
-  writeFileSync(resolve(process.cwd(), "traces/midrun-experiment.json"), JSON.stringify(report, null, 2));
+  writeFileSync(resolve(process.cwd(), "smoke-artifacts/midrun-experiment.json"), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
 
   if (!midrun.switchedImmediatelyOnNextCall) {

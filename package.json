@@ -9,9 +9,9 @@
     "test": "node --test tests/*.test.mjs",
     "smoke": "node scripts/smoke-router.cjs",
     "test:midrun": "node scripts/test-midrun-model-change.mjs",
-    "validate:traces": "python3 scripts/validate_traces.py traces/smoke-extension.jsonl",
-    "evaluate": "python3 scripts/evaluate_runs.py",
-    "replay": "python3 scripts/replay_policy.py --traces traces/smoke-extension.jsonl --policy policy/router-policy.json"
+    "validate:traces": "python3 scripts/validate_traces.py traces/decisions.jsonl",
+    "evaluate": "python3 scripts/evaluate_runs.py --runs-dir runs --traces traces/decisions.jsonl --policy policy/router-policy.json --heldout HELDOUT.md",
+    "replay": "python3 scripts/replay_policy.py --traces traces/decisions.jsonl --policy policy/router-policy.json"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0",

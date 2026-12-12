@@ -13,7 +13,7 @@ Evaluation of the **3 admitted Sim Hours scenarios** committed in [PREDICTIONS.m
 $$\text{Brier Score} = \frac{1}{3}\sum_{i=1}^{3}(p_i - y_i)^2 = \frac{0.0900 + 0.7225 + 0.0100}{3} = \frac{0.8225}{3} = 0.2742$$
 
 ### Why the Misses / Score Happened
-- **`copperline-router-release` (`0.15 -> 1`, squared error `0.7225`):** Dominated the Brier score (`87.8%` of total penalty). Unit and smoke tests (`test-midrun-model-change.mjs` with `fauxProvider` and `runs/smoke` staying on `gemini-3.1-flash-lite`) never exercised a live mid-session Gemini 3 low-to-high model switch with prior `toolUse` turns, so cross-model `thought_signature` preservation was missed in the `0.15` prior.
+- **`copperline-router-release` (`0.15 -> 1`, squared error `0.7225`):** Dominated the Brier score (`87.8%` of total penalty). Unit and smoke tests (`test-midrun-model-change.mjs` with `fauxProvider` and `smoke-artifacts/runs-smoke` staying on `gemini-3.1-flash-lite`) never exercised a live mid-session Gemini 3 low-to-high model switch with prior `toolUse` turns, so cross-model `thought_signature` preservation was missed in the `0.15` prior.
 - **`copperline-429-storm` (`0.70 -> 1`):** Properly anticipated high throttling probability under shared free-tier quotas across sequential multi-turn trials (`50 req/day` OpenRouter shared across `ytmusicapi` + `hermes-webui`; `20 RPD / 5 RPM` on Google `gemini-3.5-flash`).
 
 ## Every Failure Observed in Held-Out Runs
