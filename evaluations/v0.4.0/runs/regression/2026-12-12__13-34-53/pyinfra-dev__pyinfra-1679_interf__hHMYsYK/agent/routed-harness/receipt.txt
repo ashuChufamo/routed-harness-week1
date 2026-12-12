@@ -1,0 +1,6 @@
+Routed receipt: decisions=10 (session=10, subtask=0), switches=4
+model mix: google/gemini-3.1-flash-lite: 6 call(s) ($0.0299); openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: 4 call(s) ($0.0000)
+actual cost=$0.0299 (estimated selected=$0.0116)
+tokens: input=99223, cacheRead=18364, cacheWrite=0, output=3093, cacheHitRate=15.6%
+estimated pinned Config A (google/gemini-3.5-flash) cost=$0.1794 [ESTIMATE] (estimated delta=$0.1495)
+rules: engine-suggestion-allowed=6, engine-suggestion-allowed+compatibility-guard+step-up-despite-switch-cost=4

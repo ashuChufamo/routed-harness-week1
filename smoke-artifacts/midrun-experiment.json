@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11T17:09:17.309Z",
+  "timestamp": "2026-12-12T10:46:08.307Z",
   "midrun": {
     "experiment": "pi.setModel() during tool_execution_end",
     "piVersion": "1.8.0",
@@ -24,11 +24,10 @@
   "ext": {
     "dispatched": [
       "google/gemini-3.1-flash-lite",
-      "google/gemini-3.1-flash-lite",
       "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
     ],
     "notificationsCount": 2,
-    "lastReceipt": "Routed receipt: decisions=3 (session=3, subtask=0), switches=1\nmodel mix: google/gemini-3.1-flash-lite: 2 call(s) ($0.0000); openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: 1 call(s) ($0.0000)\nactual cost=$0.0000 (estimated selected=$0.0029)\ntokens: input=0, cacheRead=1555, cacheWrite=3169, output=24, cacheHitRate=32.9%\nestimated pinned Config A (google/gemini-3.5-flash) cost=$0.0004 [ESTIMATE] (estimated delta=$0.0004)\nrules: engine-suggestion-allowed=2, engine-suggestion-allowed+step-up-despite-switch-cost=1",
-    "decisionsFile": "/home/ashu/Documents/Tenx/routed-harness-week1/traces/smoke-extension.jsonl"
+    "lastReceipt": "Routed receipt: decisions=3 (session=3, subtask=0), switches=1\nmodel mix: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free: 2 call(s) ($0.0000); google/gemini-3.1-flash-lite: 1 call(s) ($0.0000)\nactual cost=$0.0000 (estimated selected=$0.0014)\ntokens: input=0, cacheRead=1573, cacheWrite=3155, output=18, cacheHitRate=33.3%\nestimated pinned Config A (google/gemini-3.5-flash) cost=$0.0004 [ESTIMATE] (estimated delta=$0.0004)\nrules: engine-suggestion-allowed=2, engine-suggestion-allowed+compatibility-guard+step-up-despite-switch-cost=1",
+    "decisionsFile": "/home/ashu/Documents/Tenx/routed-harness-week1/smoke-artifacts/smoke-extension.jsonl"
   }
 }

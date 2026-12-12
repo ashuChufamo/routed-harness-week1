@@ -1,0 +1,205 @@
+{
+  "regression": {
+    "suite": "v0.4.0-regression-heldout",
+    "policyVersion": "0.4.0",
+    "passed": 1,
+    "totalTasks": 5,
+    "totalCostUsd": 0.100896,
+    "costPerPassedTaskUsd": 0.100896,
+    "costBreakdownUsd": {
+      "cachedInput": 0.007418,
+      "uncachedInput": 0.066866,
+      "output": 0.026611
+    },
+    "tokens": {
+      "uncachedInput": 267464,
+      "cacheRead": 296723,
+      "cacheWrite": 0,
+      "output": 17741
+    },
+    "cacheHitRate": 0.5259,
+    "medianLatencyMs": 2361,
+    "meanWallClockSec": 105.01,
+    "switches": 20,
+    "compatibilityGuardAppliedCount": 16,
+    "errorCalls": 20,
+    "estimationAccuracyNonError": {
+      "count": 49,
+      "estimatedTotalUsd": 0.083893,
+      "actualTotalUsd": 0.100896,
+      "aggregateErrorPct": -16.85,
+      "meanAbsErrorUsd": 0.001118
+    },
+    "trials": [
+      {
+        "taskName": "swe-rebench/copier-org__copier-2646",
+        "trialDir": "copier-org__copier-2646__UbRnYis",
+        "reward": 0.0,
+        "wallClockSec": 117.78,
+        "decisions": 9,
+        "switches": 4,
+        "compatibilityGuardAppliedCount": 4,
+        "errorCalls": 4,
+        "actualCostUsd": 0.004974,
+        "nonErrorEstimatedUsd": 0.007568,
+        "nonErrorActualUsd": 0.004974,
+        "uncachedInputTokens": 16117,
+        "cacheReadTokens": 8078,
+        "outputTokens": 495
+      },
+      {
+        "taskName": "swe-rebench/nesquena__hermes-webui-330_interface",
+        "trialDir": "nesquena__hermes-webui-330_inter__jWCUUyh",
+        "reward": 0.0,
+        "wallClockSec": 101.6,
+        "decisions": 18,
+        "switches": 4,
+        "compatibilityGuardAppliedCount": 4,
+        "errorCalls": 4,
+        "actualCostUsd": 0.028491,
+        "nonErrorEstimatedUsd": 0.02638,
+        "nonErrorActualUsd": 0.028491,
+        "uncachedInputTokens": 57368,
+        "cacheReadTokens": 184490,
+        "outputTokens": 6358
+      },
+      {
+        "taskName": "swe-rebench/olofk__fusesoc-776_interface",
+        "trialDir": "olofk__fusesoc-776_interface__LA5PaxZ",
+        "reward": 1.0,
+        "wallClockSec": 141.3,
+        "decisions": 22,
+        "switches": 4,
+        "compatibilityGuardAppliedCount": 4,
+        "errorCalls": 4,
+        "actualCostUsd": 0.024555,
+        "nonErrorEstimatedUsd": 0.028741,
+        "nonErrorActualUsd": 0.024555,
+        "uncachedInputTokens": 69994,
+        "cacheReadTokens": 59019,
+        "outputTokens": 3721
+      },
+      {
+        "taskName": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+        "trialDir": "pyinfra-dev__pyinfra-1679_interf__hHMYsYK",
+        "reward": 0.0,
+        "wallClockSec": 87.44,
+        "decisions": 10,
+        "switches": 4,
+        "compatibilityGuardAppliedCount": 4,
+        "errorCalls": 4,
+        "actualCostUsd": 0.029904,
+        "nonErrorEstimatedUsd": 0.011588,
+        "nonErrorActualUsd": 0.029904,
+        "uncachedInputTokens": 99223,
+        "cacheReadTokens": 18364,
+        "outputTokens": 3093
+      },
+      {
+        "taskName": "swe-rebench/sigma67__ytmusicapi-909_interface",
+        "trialDir": "sigma67__ytmusicapi-909_interfac__Q4xgcA7",
+        "reward": 0.0,
+        "wallClockSec": 76.92,
+        "decisions": 10,
+        "switches": 4,
+        "compatibilityGuardAppliedCount": 0,
+        "errorCalls": 4,
+        "actualCostUsd": 0.012971,
+        "nonErrorEstimatedUsd": 0.009615,
+        "nonErrorActualUsd": 0.012971,
+        "uncachedInputTokens": 24762,
+        "cacheReadTokens": 26772,
+        "outputTokens": 4074
+      }
+    ]
+  },
+  "independentUnseen": {
+    "suite": "v0.4.0-unseen-subtask-dev-check",
+    "policyVersion": "0.4.0",
+    "passed": 1,
+    "totalTasks": 1,
+    "totalCostUsd": 0.010915,
+    "costPerPassedTaskUsd": 0.010915,
+    "costBreakdownUsd": {
+      "cachedInput": 0.0,
+      "uncachedInput": 0.007167,
+      "output": 0.003749
+    },
+    "tokens": {
+      "uncachedInput": 28666,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "output": 2499
+    },
+    "cacheHitRate": 0.0,
+    "medianLatencyMs": 8562.0,
+    "meanWallClockSec": 85.04,
+    "switches": 0,
+    "compatibilityGuardAppliedCount": 0,
+    "errorCalls": 0,
+    "estimationAccuracyNonError": {
+      "count": 6,
+      "estimatedTotalUsd": 0.008848,
+      "actualTotalUsd": 0.010915,
+      "aggregateErrorPct": -18.94,
+      "meanAbsErrorUsd": 0.000984
+    },
+    "trials": [
+      {
+        "taskName": "subtask-dev-check",
+        "trialDir": "subtask-dev-check__aQQFv6A",
+        "reward": 1.0,
+        "wallClockSec": 85.04,
+        "decisions": 6,
+        "switches": 0,
+        "compatibilityGuardAppliedCount": 0,
+        "errorCalls": 0,
+        "actualCostUsd": 0.010915,
+        "nonErrorEstimatedUsd": 0.008848,
+        "nonErrorActualUsd": 0.010915,
+        "uncachedInputTokens": 28666,
+        "cacheReadTokens": 0,
+        "outputTokens": 2499
+      }
+    ]
+  },
+  "prospectivePredictions": {
+    "events": [
+      {
+        "id": "v040-copier-compat-guard",
+        "p": 0.9,
+        "ref": 0.5,
+        "y": 1,
+        "brier": 0.01,
+        "refBrier": 0.25
+      },
+      {
+        "id": "v040-quota-429-on-escalated",
+        "p": 0.92,
+        "ref": 0.5,
+        "y": 1,
+        "brier": 0.0064,
+        "refBrier": 0.25
+      },
+      {
+        "id": "v040-fusesoc-regression-pass",
+        "p": 0.7,
+        "ref": 0.5,
+        "y": 1,
+        "brier": 0.09,
+        "refBrier": 0.25
+      },
+      {
+        "id": "v040-unseen-subtask-live",
+        "p": 0.8,
+        "ref": 0.5,
+        "y": 1,
+        "brier": 0.04,
+        "refBrier": 0.25
+      }
+    ],
+    "prospectiveBrierScore": 0.0366,
+    "uniformReferenceBrierScore": 0.25,
+    "historicalFrozenV030BrierScore": 0.2742
+  }
+}

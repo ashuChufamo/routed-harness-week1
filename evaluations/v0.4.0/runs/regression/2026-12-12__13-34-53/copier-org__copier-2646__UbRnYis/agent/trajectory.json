@@ -1,0 +1,402 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a269d2-5608-706a-add2-09a7fd91865d",
+  "agent": {
+    "name": "routed-pi",
+    "version": "1.8.0",
+    "model_name": "router/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-12T10:35:24.557Z",
+      "source": "user",
+      "message": "/tmp/copier._vcs.clone... directories er not being deleted after failed update\n### Describe the problem\n\n/tmp/copier._vcs.clone... directories er not being deleted after failed update.\nWe run batch updates of almost 200 subprojects in CI piplines. If it fails a number of times the disk runs full.\nTo do the cleanup outside of copier requires locks because of parallel processes and unknown directory names.\n\n\n### Template\n\nAny template\n\n### To Reproduce\n\nrun `copier update` in a subproject, kill it before it finishes.\n\n\n\n### Logs\n\n```console\n\n```\n\n### Expected behavior\n\ntmp directories are always deleted (optionally left for investigation if an option is provided).\n\n### Screenshots/screencasts/logs\n\n_No response_\n\n### Operating system\n\nLinux\n\n### Operating system distribution and version\n\nFedora, CentOS, RHEL\n\n### Copier version\n\n9.14.3\n\n### Python version\n\n3.12.x,  3.13.11\n\n### Installation method\n\npip+pypi\n\n### Additional context\n\nuv installed also fails",
+      "extra": {
+        "pi_event_id": "f88aa27e",
+        "pi_parent_id": "7c9a2213"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-12T10:35:26.899Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_1428727791826475280",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 10,
+            "command": "ls -R"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_1428727791826475280",
+            "content": ".:\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.md\ncopier\ndevbox.json\ndevbox.lock\ndevtasks.py\ndocs\nimg\nmkdocs.yml\nmkdocs_hooks.py\npyproject.toml\nrenovate.json\ntests\nuv.lock\n\n./copier:\n__init__.py\n__main__.py\n_cli.py\n_deprecation.py\n_jinja_ext.py\n_main.py\n_settings.py\n_subproject.py\n_template.py\n_tools.py\n_types.py\n_user_data.py\n_vcs.py\ncli.py\nerrors.py\njinja_ext.py\nmain.py\npy.typed\nsettings.py\nsubproject.py\ntemplate.py\ntools.py\ntypes.py\nuser_data.py\nvcs.py\n\n./docs:\nchangelog.md\ncomparisons.md\nconfiguring.md\ncontributing.md\ncreating.md\ncss\nfaq.md\ngenerating.md\nindex.md\nreference\nsettings.md\nupdating.md\n\n./docs/css:\nmkdocstrings.css\n\n./docs/reference:\napi.md\n\n./img:\nbadge\ncopier-logotype.png\ncopier-logotype.svg\ncopier-output.png\nlogo.svg\n\n./img/badge:\nbadge-black.json\nbadge-grayscale-border.json\nbadge-grayscale-inverted-border-orange.json\nbadge-grayscale-inverted-border-purple.json\nbadge-grayscale-inverted-border-red.json\nbadge-grayscale-inverted-border-teal.json\nbadge-grayscale-inverted-border.json\nblack-badge.json\n\n./tests:\n__init__.py\nconftest.py\ndemo\ndemo_cleanup\ndemo_config_empty\ndemo_data\ndemo_exclude\ndemo_exclude_negate\ndemo_extensions_additional\ndemo_extensions_default\ndemo_invalid\ndemo_legacy_migrations\ndemo_merge_options_from_answerfiles\ndemo_multi_config\ndemo_skip_dst\ndemo_skip_src\ndemo_transclude\ndemo_transclude_invalid\ndemo_transclude_invalid_multi\ndemo_transclude_nested_include\ndemo_updatediff_repo.bundle\nhelpers.py\nreference_files\ntest_answersfile.py\ntest_answersfile_templating.py\ntest_check_update.py\ntest_cleanup.py\ntest_cli.py\ntest_complex_questions.py\ntest_conditional_file_name.py\ntest_config.py\ntest_context.py\ntest_copy.py\ntest_demo_update_tasks.py\ntest_dirty_local.py\ntest_dynamic_file_structures.py\ntest_empty_suffix.py\ntest_exclude.py\ntest_imports.py\ntest_interrupts.py\ntest_jinja2_extensions.py\ntest_jinja2_undefined.py\ntest_legacy_migration.py\ntest_migrations.py\ntest_minimum_version.py\ntest_normal_jinja2.py\ntest_output.py\ntest_prompt.py\ntest_recopy.py\ntest_settings.py\ntest_settings_deprecated.py\ntest_subdirectory.py\ntest_symlinks.py\ntest_tasks.py\ntest_templated_prompt.py\ntest_tmpdir.py\ntest_tools.py\ntest_unsafe.py\ntest_updatediff.py\ntest_vcs.py\n\n./tests/demo:\nREADME.txt\nREADME.txt.tmpl\n[% if not py3 %]py2_folder[% endif %]\n[% if not py3 %]py2_only.py[% endif %]\n[% if py3 %]py3_folder[% endif %]\n[% if py3 %]py3_only.py[% endif %]\n[[ myvar ]]\n[[ myvar ]].txt\naaaa.txt\nconfig.py.tmpl\ncopier.yaml\ndoc\npyproject.toml.tmpl\nsymlink.txt\n\n./tests/demo/[% if not py3 %]py2_folder[% endif %]:\nthing.py.tmpl\n\n./tests/demo/[% if py3 %]py3_folder[% endif %]:\nthing.py.tmpl\n\n./tests/demo/[[ myvar ]]:\nhello.txt\n\n./tests/demo/doc:\nimages\nmanana.txt\nman\u0303ana.txt\nma\u00f1ana.txt\n\n./tests/demo/doc/images:\nnslogo.gif\n\n./tests/demo_cleanup:\ncopier.yml\ntest.txt\n\n./tests/demo_config_empty:\ncopier.yml\n\n./tests/demo_data:\ncopier.yml\n\n./tests/demo_exclude:\nbad\ncopier.yml\n\n./tests/demo_exclude/bad:\nsubdir\n\n./tests/demo_exclude/bad/subdir:\nfile.txt\n\n./tests/demo_exclude_negate:\ncopier.yml\ncopy_me.txt\ndo_not_copy_me.txt\n\n./tests/demo_extensions_additional:\ncopier.yml\nsuper_file.md.jinja\n\n./tests/demo_extensions_default:\nsuper_file.md.jinja\n\n./tests/demo_invalid:\ncopier.yml\n\n./tests/demo_legacy_migrations:\n[[ _copier_conf.answers_file ]].tmpl\ncopier.yaml\ndelete-in-migration-v2.txt\ndelete-in-tasks.txt\nmigrations.py\ntasks.py\n\n./tests/demo_merge_options_from_answerfiles:\ncopier.yml\ninclude1.yml\ninclude2.yml\n\n./tests/demo_multi_config:\ncopier.yaml\ncopier.yml\n\n./tests/demo_skip_dst:\na.noeof.txt\nb.noeof.txt\nmeh\n\n./tests/demo_skip_dst/meh:\nc.noeof.txt\n\n./tests/demo_skip_src:\na.noeof.txt\nb.noeof.txt\ncopier.yml\nmeh\n\n./tests/demo_skip_src/meh:\nc.noeof.txt\n\n./tests/demo_transclude:\ndemo\ninclude_me.yml\n\n./tests/demo_transclude/demo:\ncopier.yml\n\n./tests/demo_transclude_invalid:\ndemo\ninclude_me.yml\n\n./tests/demo_transclude_invalid/demo:\ncopier.yml\n\n./tests/demo_transclude_invalid_multi:\ndemo\ninclude_me.yml\ninclude_me_too.yml\n\n./tests/demo_transclude_invalid_multi/demo:\ncopier.yml\n\n./tests/demo_transclude_nested_include:\ndemo\n\n./tests/demo_transclude_nested_include/demo:\ncopier.yml\ninclude_me.yml\ninclude_me_also.yml\n\n./tests/reference_files:\npyproject.toml",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1784,
+        "completion_tokens": 138,
+        "cached_tokens": 0,
+        "cost_usd": 0.0006529999999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 117,
+          "pi_total_tokens": 1922
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "22dcc517",
+        "pi_parent_id": "03ab2164",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "biMda-P6BbHqkdUPpYXu8Qc",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-12T10:35:28.601Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_2275369896555438388",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_vcs.py",
+            "limit": 2000,
+            "offset": 1
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_2275369896555438388",
+            "content": "\"\"\"Utilities related to VCS.\"\"\"\n\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom contextlib import suppress\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory, mkdtemp\nfrom warnings import warn\n\nfrom packaging import version\nfrom packaging.version import InvalidVersion, Version\nfrom plumbum import TF, ProcessExecutionError, colors, local\nfrom plumbum.machines import LocalCommand\n\nfrom ._types import OptBool, OptStrOrPath, StrOrPath\nfrom .errors import DirtyLocalWarning, ShallowCloneWarning\n\nGIT_USER_NAME = \"Copier\"\nGIT_USER_EMAIL = \"copier@copier\"\n\n\nclass _PathStr(str):\n    \"\"\"A string that represents a path.\"\"\"\n\n\ndef get_git(context_dir: OptStrOrPath = None) -> LocalCommand:\n    \"\"\"Gets `git` command, or fails if it's not available.\"\"\"\n    command = local[\"git\"].with_env(\n        GIT_AUTHOR_NAME=GIT_USER_NAME,\n        GIT_AUTHOR_EMAIL=GIT_USER_EMAIL,\n        GIT_COMMITTER_NAME=GIT_USER_NAME,\n        GIT_COMMITTER_EMAIL=GIT_USER_EMAIL,\n    )\n    if context_dir:\n        command = command[\"-C\", context_dir]\n    return command\n\n\ndef get_git_version() -> Version:\n    \"\"\"Get the installed git version.\"\"\"\n    git = get_git()\n\n    return Version(re.findall(r\"\\d+\\.\\d+(?:\\.\\d+)?\", git(\"version\"))[0])\n\n\nGIT_PREFIX = (\"git@\", \"git://\", \"git+\", \"https://github.com/\", \"https://gitlab.com/\")\nGIT_POSTFIX = \".git\"\nREPLACEMENTS = (\n    (re.compile(r\"^gh:/?(.*\\.git)$\"), r\"https://github.com/\\1\"),\n    (re.compile(r\"^gh:/?(.*)$\"), r\"https://github.com/\\1.git\"),\n    (re.compile(r\"^gl:/?(.*\\.git)$\"), r\"https://gitlab.com/\\1\"),\n    (re.compile(r\"^gl:/?(.*)$\"), r\"https://gitlab.com/\\1.git\"),\n)\n\n\ndef is_git_repo_root(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is a git repo root directory.\"\"\"\n    try:\n        return (\n            Path(\n                get_git()(\"-C\", path, \"rev-parse\", \"--show-toplevel\").strip()\n            ).resolve()\n            == Path(path).resolve()\n        )\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_in_git_repo(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is in a git repo directory.\"\"\"\n    try:\n        get_git()(\"-C\", path, \"rev-parse\", \"--show-toplevel\")\n        return True\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_git_shallow_repo(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is a git shallow repo directory.\"\"\"\n    try:\n        return (\n            get_git()(\"-C\", path, \"rev-parse\", \"--is-shallow-repository\").strip()\n            == \"true\"\n        )\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_git_bundle(path: Path) -> bool:\n    \"\"\"Indicate if a path is a valid git bundle.\"\"\"\n    with suppress(OSError):\n        path = path.resolve()\n    with TemporaryDirectory(prefix=f\"{__name__}.is_git_bundle.\") as dirname:\n        with local.cwd(dirname):\n            get_git()(\"init\")\n            return bool(get_git()[\"bundle\", \"verify\", path] & TF)\n\n\ndef get_repo(url: str) -> str | None:\n    \"\"\"Transform `url` into a git-parseable origin URL.\n\n    Args:\n        url:\n            Valid examples:\n\n            - gh:copier-org/copier\n            - gl:copier-org/copier\n            - git@github.com:copier-org/copier.git\n            - git+https://mywebsiteisagitrepo.example.com/\n            - /local/path/to/git/repo\n            - /local/path/to/git/bundle/file.bundle\n            - ~/path/to/git/repo\n            - ~/path/to/git/repo.bundle\n    \"\"\"\n    for pattern, replacement in REPLACEMENTS:\n        url = re.sub(pattern, replacement, url)\n\n    if url.endswith(GIT_POSTFIX) or url.startswith(GIT_PREFIX):\n        if url.startswith(\"git+\"):\n            return url[4:]\n        if url.startswith(\"https://\") and not url.endswith(GIT_POSTFIX):\n            return \"\".join((url, GIT_POSTFIX))\n        return url\n\n    url_path = Path(url)\n    if url.startswith(\"~\"):\n        url_path = url_path.expanduser()\n\n    if is_git_repo_root(url_path) or is_git_bundle(url_path):\n        return _PathStr(url_path.as_posix())\n\n    return None\n\n\ndef get_latest_tag(url: str, use_prereleases: OptBool = False) -> str:\n    \"\"\"Get latest git tag, sorted by PEP 440.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        use_prereleases:\n            If `False`, skip prerelease git tags.\n\n    Returns:\n        The latest git tag, or `HEAD` if no valid tags are found.\n    \"\"\"\n    # For local Git repos, `git ls-remote` requires an absolute path to work correctly,\n    # it behaves unexpectedly with some relative paths, especially with parent path\n    # traversal.\n    #\n    # See:\n    # - https://github.com/copier-org/copier/issues/2589\n    # - https://stackoverflow.com/q/59981939\n    if isinstance(url, _PathStr):\n        url = Path(url).resolve().as_posix()\n    git = get_git()\n    all_tags = (\n        tag.split(\"\\t\", 1)[1].removeprefix(\"refs/tags/\")\n        for tag in git(\"ls-remote\", \"--tags\", \"--refs\", url).splitlines()\n    )\n    all_tags = (tag for tag in all_tags if valid_version(tag))\n    if not use_prereleases:\n        all_tags = (tag for tag in all_tags if not version.parse(tag).is_prerelease)\n    sorted_tags = sorted(all_tags, key=version.parse, reverse=True)\n    try:\n        return str(sorted_tags[0])\n    except IndexError:\n        print(\n            colors.warn | \"No git tags found in template; using HEAD as ref\",\n            file=sys.stderr,\n        )\n        return \"HEAD\"\n\n\ndef clone(url: str, ref: str = \"HEAD\") -> str:\n    \"\"\"Clone repo into some temporary destination.\n\n    Includes dirty changes for local templates by copying into a temp\n    directory and applying a wip commit there.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        ref:\n            Reference to checkout. For Git repos, defaults to `HEAD`.\n    \"\"\"\n    git = get_git()\n    git_version = get_git_version()\n    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n    _clone = git[\"clone\", \"--no-checkout\", url, location]\n    # Faster clones if possible\n    if git_version >= Version(\"2.27\"):\n        if url_match := re.match(\"(file://)?(.*)\", url):\n            file_url = url_match.groups()[-1]\n        else:\n            file_url = url\n        if is_git_shallow_repo(file_url):\n            warn(\n                f\"The repository '{url}' is a shallow clone, this might lead to unexpected \"\n                \"failure or unusually high resource consumption.\",\n                ShallowCloneWarning,\n            )\n        else:\n            _clone = _clone[\"--filter=blob:none\"]\n    _clone()\n    # Include dirty changes if checking out a local HEAD\n    url_abspath = Path(url).absolute()\n    if ref == \"HEAD\" and url_abspath.is_dir():\n        is_dirty = False\n        with local.cwd(url):\n            is_dirty = bool(git(\"status\", \"--porcelain\").strip())\n        if is_dirty:\n            with local.cwd(location):\n                git(\"--git-dir=.git\", f\"--work-tree={url_abspath}\", \"add\", \"-A\")\n                git(\n                    \"--git-dir=.git\",\n                    f\"--work-tree={url_abspath}\",\n                    \"commit\",\n                    \"-m\",\n                    \"Copier automated commit for draft changes\",\n                    \"--no-verify\",\n                    \"--no-gpg-sign\",\n                )\n                warn(\n                    \"Dirty template changes included automatically.\",\n                    DirtyLocalWarning,\n                )\n\n    with local.cwd(location):\n        ## The `git checkout -f <ref>` command doesn't works when repo is local, dirty\n        ## and core.fsmonitor is enabled\n        ## ref: https://github.com/copier-org/copier/issues/1887\n        git(\"-c\", \"core.fsmonitor=false\", \"checkout\", \"-f\", ref)\n        git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")\n\n    return location\n\n\ndef valid_version(version_: str) -> bool:\n    \"\"\"Tell if a string is a valid [PEP 440][] version specifier.\n\n    [PEP 440]: https://peps.python.org/pep-0440/\n    \"\"\"\n    try:\n        version.parse(version_)\n    except InvalidVersion:\n        return False\n    return True",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3529,
+        "completion_tokens": 104,
+        "cached_tokens": 0,
+        "cost_usd": 0.0010382500000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 73,
+          "pi_total_tokens": 3633
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8b21eee6",
+        "pi_parent_id": "e77b8927",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "byMda86uLuHPvdIPob-z2QM",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-12T10:35:32.323Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_5436670629676363150",
+          "function_name": "bash",
+          "arguments": {
+            "timeout": 10,
+            "command": "grep -r \"vcs.clone\" ."
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_5436670629676363150",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6039,
+        "completion_tokens": 102,
+        "cached_tokens": 0,
+        "cost_usd": 0.00166275,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 74,
+          "pi_total_tokens": 6141
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d956de46",
+        "pi_parent_id": "6d19ecaf",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "cSMda6GiHr3bxs0Pw7_98AI",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-12T10:35:35.799Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_15562992544367572325",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -r \"from .vcs import clone\" .\ngrep -r \"clone(\" .",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_15562992544367572325",
+            "content": "./copier/_template.py:        if temp_clone := self._temp_clone():\n./copier/_template.py:    def _temp_clone(self) -> Path | None:\n./copier/_template.py:                clone(\n./copier/_vcs.py:def clone(url: str, ref: str = \"HEAD\") -> str:\n./copier/_vcs.py:    _clone()\n./tests/test_vcs.py:def test_clone() -> None:\n./tests/test_vcs.py:    tmp = clone(\"https://github.com/copier-org/copier.git\")\n./tests/test_vcs.py:def test_local_clone() -> None:\n./tests/test_vcs.py:    tmp = clone(\"https://github.com/copier-org/copier.git\")\n./tests/test_vcs.py:    local_tmp = clone(tmp)\n./tests/test_vcs.py:def test_local_dirty_clone(\n./tests/test_vcs.py:        local_tmp = clone(str(src))\n./tests/test_vcs.py:def test_shallow_clone(tmp_path: Path, recwarn: pytest.WarningsRecorder) -> None:\n./tests/test_vcs.py:    # is not checked in `clone()`.\n./tests/test_vcs.py:            local_tmp = clone(str(src_path))\n./tests/test_vcs.py:        local_tmp = clone(str(src_path))\n./tests/test_vcs.py:def test_removes_temporary_clone(tmp_path: Path) -> None:\n./tests/test_vcs.py:def test_dont_remove_local_clone(tmp_path: Path) -> None:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6163,
+        "completion_tokens": 78,
+        "cached_tokens": 4040,
+        "cost_usd": 0.0007487500000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 40,
+          "pi_total_tokens": 6241
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2cbf99e3",
+        "pi_parent_id": "5f896299",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "dSMda7yLEKSyvdIP0c7B2QY",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-12T10:35:39.116Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_14406676458309676790",
+          "function_name": "read",
+          "arguments": {
+            "offset": 1,
+            "path": "copier/_template.py",
+            "limit": 2000
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_14406676458309676790",
+            "content": "\"\"\"Tools related to template management.\"\"\"\n\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom collections import ChainMap, defaultdict\nfrom collections.abc import Mapping, Sequence\nfrom contextlib import suppress\nfrom dataclasses import field\nfrom functools import cached_property\nfrom pathlib import Path, PurePosixPath\nfrom shutil import rmtree\nfrom typing import Any, Literal\nfrom warnings import warn\n\nimport dunamai\nimport packaging.version\nimport yaml\nfrom funcy import lflatten\nfrom packaging.version import Version, parse\nfrom plumbum.commands.processes import ProcessExecutionError\nfrom plumbum.machines import local\nfrom pydantic.dataclasses import dataclass\n\nfrom ._tools import copier_version, handle_remove_readonly\nfrom ._types import AnyByStrDict, VCSTypes\nfrom ._vcs import clone, get_git, get_latest_tag, get_repo\nfrom .errors import (\n    InvalidConfigFileError,\n    MultipleConfigFilesError,\n    OldTemplateWarning,\n    UnknownCopierVersionWarning,\n    UnsupportedVersionError,\n)\n\n# Default list of files in the template to exclude from the rendered project\nDEFAULT_EXCLUDE: tuple[str, ...] = (\n    \"copier.yaml\",\n    \"copier.yml\",\n    \"~*\",\n    \"*.py[co]\",\n    \"__pycache__\",\n    \".git\",\n    \".DS_Store\",\n    \".svn\",\n)\n\nDEFAULT_TEMPLATES_SUFFIX = \".jinja\"\n\n\ndef filter_config(data: AnyByStrDict) -> tuple[AnyByStrDict, AnyByStrDict]:\n    \"\"\"Separates config and questions data.\"\"\"\n    config_data: AnyByStrDict = {}\n    questions_data = {}\n    for k, v in data.items():\n        if k.startswith(\"_\"):\n            config_data[k[1:]] = v\n        else:\n            # Transform simplified questions format into complex\n            if not isinstance(v, dict):\n                v = {\"default\": v}\n            questions_data[k] = v\n    return config_data, questions_data\n\n\ndef load_template_config(conf_path: Path, quiet: bool = False) -> AnyByStrDict:\n    \"\"\"Load the `copier.yml` file.\n\n    This is like a simple YAML load, but applying all specific quirks needed\n    for [the `copier.yml` file][the-copieryml-file].\n\n    For example, it supports the `!include` tag with glob includes, and\n    merges multiple sections.\n\n    Params:\n        conf_path: The path to the `copier.yml` file.\n        quiet: Used to configure the exception.\n\n    Raises:\n        InvalidConfigFileError: When the file is formatted badly.\n    \"\"\"\n\n    class _Loader(yaml.FullLoader):\n        \"\"\"Intermediate class to avoid monkey-patching main loader.\"\"\"\n\n    def _include(loader: yaml.Loader, node: yaml.Node) -> Any:\n        if not isinstance(node, yaml.ScalarNode):\n            raise ValueError(f\"Unsupported YAML node: {node!r}\")\n        include_file = str(loader.construct_scalar(node))\n        if PurePosixPath(include_file).is_absolute():\n            raise ValueError(\"YAML include file path must be a relative path\")\n        return [\n            lflatten(\n                filter(None, yaml.load_all(path.read_bytes(), Loader=type(loader)))\n            )\n            for path in conf_path.parent.glob(include_file)\n        ]\n\n    _Loader.add_constructor(\"!include\", _include)\n\n    with conf_path.open(\"rb\") as f:\n        try:\n            flattened_result = lflatten(filter(None, yaml.load_all(f, Loader=_Loader)))\n        except yaml.parser.ParserError as e:\n            raise InvalidConfigFileError(conf_path, quiet) from e\n\n    merged_options = defaultdict(list)\n    for option in (\n        \"_exclude\",\n        \"_jinja_extensions\",\n        \"_secret_questions\",\n        \"_skip_if_exists\",\n    ):\n        for result in flattened_result:\n            if option in result:\n                merged_options[option].extend(result[option])\n\n    return dict(ChainMap(dict(merged_options), *reversed(flattened_result)))\n\n\ndef verify_copier_version(version_str: str) -> None:\n    \"\"\"Raise an error if the current Copier version is less than the given version.\n\n    Args:\n        version_str:\n            Minimal copier version for the template.\n    \"\"\"\n    installed_version = copier_version()\n\n    # Disable check when running copier as editable installation\n    if installed_version == Version(\"0.0.0\"):\n        warn(\n            \"Cannot check Copier version constraint.\",\n            UnknownCopierVersionWarning,\n        )\n        return\n    parsed_min = Version(version_str)\n    if installed_version < parsed_min:\n        raise UnsupportedVersionError(\n            f\"This template requires Copier version >= {version_str}, \"\n            f\"while your version of Copier is {installed_version}.\"\n        )\n    if installed_version.major > parsed_min.major:\n        warn(\n            f\"This template was designed for Copier {version_str}, \"\n            f\"but your version of Copier is {installed_version}. \"\n            f\"You could find some incompatibilities.\",\n            OldTemplateWarning,\n        )\n\n\n@dataclass\nclass Task:\n    \"\"\"Object that represents a task to execute.\n\n    Attributes:\n        cmd:\n            Command to execute.\n\n        extra_vars:\n            Additional variables for the task.\n            Will be available as Jinja variables for rendering of `cmd`, `condition`\n            and `working_directory` and as environment variables while the task is\n            running.\n            As Jinja variables they will be prefixed by an underscore, while as\n            environment variables they will be upper cased.\n\n        condition:\n            The condition when a conditional task runs.\n\n        working_directory:\n            The directory from inside where to execute the task.\n            If `None`, the project directory will be used.\n    \"\"\"\n\n    cmd: str | Sequence[str]\n    extra_vars: dict[str, Any] = field(default_factory=dict)\n    condition: str | bool = True\n    working_directory: Path = Path()\n\n\n@dataclass\nclass Template:\n    \"\"\"Object that represents a template and its current state.\n\n    See [configuring a template][configuring-a-template].\n\n    Attributes:\n        url:\n            Absolute origin that points to the template.\n\n            It can be:\n\n            - A local path.\n            - A Git url. Note: if something fails, prefix the URL with `git+`.\n\n        ref:\n            The tag to checkout in the template.\n\n            Only used if `url` points to a VCS-tracked template.\n\n            If `None`, then it will checkout the latest tag, sorted by PEP440.\n            Otherwise it will checkout the reference used here.\n\n            Usually it should be a tag, or `None`.\n\n        use_prereleases:\n            When `True`, the template's *latest* release will consider prereleases.\n\n            Only used if:\n\n            - `url` points to a VCS-tracked template\n            - `ref` is `None`.\n\n            Helpful if you want to test templates before doing a proper release, but you\n            need some features that require a proper PEP440 version identifier.\n    \"\"\"\n\n    url: str\n    ref: str | None = None\n    use_prereleases: bool = False\n\n    def _cleanup(self) -> None:\n        if temp_clone := self._temp_clone():\n            if sys.version_info >= (3, 12):\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onexc=handle_remove_readonly,\n                )\n            else:\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onerror=handle_remove_readonly,\n                )\n\n    def _temp_clone(self) -> Path | None:\n        \"\"\"Get the path to the temporary clone of the template.\n\n        If the template hasn't yet been cloned, or if it was a local template,\n        then there's no temporary clone and this will return `None`.\n        \"\"\"\n        if \"local_abspath\" not in self.__dict__:\n            return None\n        original_path = Path(self.url).expanduser()\n        with suppress(OSError):  # triggered for URLs on Windows\n            original_path = original_path.resolve()\n        if (clone_path := self.local_abspath) != original_path:\n            return clone_path\n        return None\n\n    @cached_property\n    def _raw_config(self) -> AnyByStrDict:\n        \"\"\"Get template configuration, raw.\n\n        It reads [the `copier.yml` file][the-copieryml-file].\n        \"\"\"\n        conf_paths = [\n            p\n            for p in self.local_abspath.glob(\"copier.*\")\n            if p.is_file() and re.match(r\"\\.ya?ml\", p.suffix, re.I)\n        ]\n        if len(conf_paths) > 1:\n            raise MultipleConfigFilesError(conf_paths)\n        elif len(conf_paths) == 1:\n            return load_template_config(conf_paths[0])\n        return {}\n\n    @cached_property\n    def answers_relpath(self) -> Path:\n        \"\"\"Get the answers file relative path, as specified in the template.\n\n        If not specified, returns the default `.copier-answers.yml`.\n\n        See [answers_file][].\n        \"\"\"\n        result = Path(self.config_data.get(\"answers_file\", \".copier-answers.yml\"))\n        assert not result.is_absolute()\n        return result\n\n    @cached_property\n    def commit(self) -> str | None:\n        \"\"\"If the template is VCS-tracked, get its commit description.\"\"\"\n        if self.vcs == \"git\":\n            with local.cwd(self.local_abspath):\n                return get_git()(\"describe\", \"--tags\", \"--always\").strip()\n        return None\n\n    @cached_property\n    def commit_hash(self) -> str | None:\n        \"\"\"If the template is VCS-tracked, get its commit full hash.\"\"\"\n        if self.vcs == \"git\":\n            return get_git()(\"-C\", self.local_abspath, \"rev-parse\", \"HEAD\").strip()\n        return None\n\n    @cached_property\n    def config_data(self) -> AnyByStrDict:\n        \"\"\"Get config from the template.\n\n        It reads [the `copier.yml` file][the-copieryml-file] to get its\n        [settings][available-settings].\n        \"\"\"\n        result = filter_config(self._raw_config)[0]\n        with suppress(KeyError):\n            verify_copier_version(result[\"min_copier_version\"])\n        return result\n\n    @cached_property\n    def envops(self) -> Mapping[str, Any]:\n        \"\"\"Get the Jinja configuration specified in the template, or default values.\n\n        See [envops][].\n        \"\"\"\n        result = self.config_data.get(\"envops\", {})\n        # NOTE: we want to keep trailing newlines in templates as this is what a\n        #       user will most likely expects as a default.\n        #       See https://github.com/copier-org/copier/issues/464\n        result.setdefault(\"keep_trailing_newline\", True)\n        return result\n\n    @cached_property\n    def exclude(self) -> tuple[str, ...]:\n        \"\"\"Get exclusions specified in the template, or default ones.\n\n        See [exclude][].\n        \"\"\"\n        return tuple(\n            self.config_data.get(\n                \"exclude\",\n                DEFAULT_EXCLUDE if Path(self.subdirectory) == Path() else [],\n            )\n        )\n\n    @cached_property\n    def external_data(self) -> dict[str, str]:\n        \"\"\"Get external data files specified in the template.\n\n        See [external_data][].\n        \"\"\"\n        return self.config_data.get(\"external_data\", {})\n\n    @cached_property\n    def jinja_extensions(self) -> tuple[str, ...]:\n        \"\"\"Get Jinja2 extensions specified in the template, or `()`.\n\n        See [jinja_extensions][].\n        \"\"\"\n        return tuple(self.config_data.get(\"jinja_extensions\", ()))\n\n    @cached_property\n    def message_after_copy(self) -> str:\n        \"\"\"Get message to print after copy action specified in the template.\"\"\"\n        return self.config_data.get(\"message_after_copy\", \"\")\n\n    @cached_property\n    def message_after_update(self) -> str:\n        \"\"\"Get message to print after update action specified in the template.\"\"\"\n        return self.config_data.get(\"message_after_update\", \"\")\n\n    @cached_property\n    def message_before_copy(self) -> str:\n        \"\"\"Get message to print before copy action specified in the template.\"\"\"\n        return self.config_data.get(\"message_before_copy\", \"\")\n\n    @cached_property\n    def message_before_update(self) -> str:\n        \"\"\"Get message to print before update action specified in the template.\"\"\"\n        return self.config_data.get(\"message_before_update\", \"\")\n\n    @cached_property\n    def metadata(self) -> AnyByStrDict:\n        \"\"\"Get template metadata.\n\n        This data, if any, should be saved in the answers file to be able to\n        restore the template to this same state.\n        \"\"\"\n        result: AnyByStrDict = {\"_src_path\": self.url}\n        if self.commit:\n            result[\"_commit\"] = self.commit\n        return result\n\n    def migration_tasks(\n        self, stage: Literal[\"before\", \"after\"], from_template: Template\n    ) -> Sequence[Task]:\n        \"\"\"Get migration objects that match current version spec.\n\n        Versions are compared using PEP 440.\n\n        See [migrations][].\n\n        Args:\n            stage: A valid stage name to find tasks for.\n            from_template: Original template, from which we are migrating.\n        \"\"\"\n        result: list[Task] = []\n        if not (self.version and from_template.version):\n            return []\n        extra_vars: dict[str, Any] = {\n            \"stage\": stage,\n            \"version_from\": from_template.commit,\n            \"version_to\": self.commit,\n            \"version_pep440_from\": from_template.version,\n            \"version_pep440_to\": self.version,\n        }\n        migration: dict[str, Any]\n        for migration in self._raw_config.get(\"_migrations\", []):\n            if any(key in migration for key in (\"before\", \"after\")):\n                # Legacy configuration format\n                warn(\n                    \"This migration configuration is deprecated. Please switch to the new format.\",\n                    category=DeprecationWarning,\n                )\n                current = parse(migration[\"version\"])\n                if self.version >= current > from_template.version:\n                    extra_vars = {\n                        **extra_vars,\n                        \"version_current\": migration[\"version\"],\n                        \"version_pep440_current\": current,\n                    }\n                    result.extend(\n                        Task(cmd=cmd, extra_vars=extra_vars)\n                        for cmd in migration.get(stage, [])\n                    )\n            else:\n                # New configuration format\n                v_start = self.envops.get(\"variable_start_string\", \"{{\")\n                v_end = self.envops.get(\"variable_end_string\", \"}}\")\n                default_condition = f'{v_start} _stage == \"after\" {v_end}'\n                if isinstance(migration, (str, list)):\n                    result.append(\n                        Task(\n                            cmd=migration,\n                            extra_vars=extra_vars,\n                            condition=default_condition,\n                        )\n                    )\n                else:\n                    condition = migration.get(\"when\", default_condition)\n                    working_directory = Path(migration.get(\"working_directory\", \".\"))\n                    if \"version\" in migration:\n                        current = parse(migration[\"version\"])\n                        if not (self.version >= current > from_template.version):\n                            continue\n                        extra_vars = {\n                            **extra_vars,\n                            \"version_current\": migration[\"version\"],\n                            \"version_pep440_current\": current,\n                        }\n                    result.append(\n                        Task(\n                            cmd=migration[\"command\"],\n                            extra_vars=extra_vars,\n                            condition=condition,\n                            working_directory=working_directory,\n                        )\n                    )\n\n        return result\n\n    @cached_property\n    def min_copier_version(self) -> Version | None:\n        \"\"\"Get minimal copier version for the template and validates it.\n\n        See [min_copier_version][].\n        \"\"\"\n        try:\n            return Version(self.config_data[\"min_copier_version\"])\n        except KeyError:\n            return None\n\n    @cached_property\n    def questions_data(self) -> AnyByStrDict:\n        \"\"\"Get questions from the template.\n\n        See [questions][].\n        \"\"\"\n        result = filter_config(self._raw_config)[1]\n        for key in set(self.config_data.get(\"secret_questions\", [])):\n            if key in result:\n                result[key][\"secret\"] = True\n        return result\n\n    @cached_property\n    def secret_questions(self) -> set[str]:\n        \"\"\"Get names of secret questions from the template.\n\n        These questions shouldn't be saved into the answers file.\n        \"\"\"\n        result = set(self.config_data.get(\"secret_questions\", []))\n        for key, value in self.questions_data.items():\n            if value.get(\"secret\"):\n                result.add(key)\n        return result\n\n    @cached_property\n    def skip_if_exists(self) -> Sequence[str]:\n        \"\"\"Get skip patterns from the template.\n\n        These files will never be rewritten when rendering the template.\n\n        See [skip_if_exists][].\n        \"\"\"\n        return self.config_data.get(\"skip_if_exists\", ())\n\n    @cached_property\n    def subdirectory(self) -> str:\n        \"\"\"Get the subdirectory as specified in the template.\n\n        The subdirectory points to the real template code, allowing the\n        templater to separate it from other template assets, such as docs,\n        tests, etc.\n\n        See [subdirectory][].\n        \"\"\"\n        return self.config_data.get(\"subdirectory\", \"\")\n\n    @cached_property\n    def tasks(self) -> Sequence[Task]:\n        \"\"\"Get tasks defined in the template.\n\n        See [tasks][].\n        \"\"\"\n        extra_vars = {\"stage\": \"task\"}\n        tasks = []\n        for task in self.config_data.get(\"tasks\", []):\n            if isinstance(task, dict):\n                tasks.append(\n                    Task(\n                        cmd=task[\"command\"],\n                        extra_vars=extra_vars,\n                        condition=task.get(\"when\", \"true\"),\n                        working_directory=Path(task.get(\"working_directory\", \".\")),\n                    )\n                )\n            else:\n                tasks.append(Task(cmd=task, extra_vars=extra_vars))\n        return tasks\n\n    @cached_property\n    def templates_suffix(self) -> str:\n        \"\"\"Get the suffix defined for templates.\n\n        By default: `.jinja`.\n\n        See [templates_suffix][].\n        \"\"\"\n        result = self.config_data.get(\"templates_suffix\")\n        if result is None:\n            return DEFAULT_TEMPLATES_SUFFIX\n        return result\n\n    @cached_property\n    def preserve_symlinks(self) -> bool:\n        \"\"\"Know if Copier should preserve symlinks when rendering the template.\n\n        See [preserve_symlinks][].\n        \"\"\"\n        return bool(self.config_data.get(\"preserve_symlinks\", False))\n\n    @cached_property\n    def local_abspath(self) -> Path:\n        \"\"\"Get the absolute path to the template on disk.\n\n        This may clone it if `url` points to a VCS-tracked template.\n        Dirty changes for local VCS-tracked templates will be copied.\n        \"\"\"\n        result = Path(self.url)\n        if self.vcs == \"git\":\n            result = Path(\n                clone(\n                    self.url_expanded,\n                    self.ref or get_latest_tag(self.url_expanded, self.use_prereleases),\n                )\n            )\n        if not result.is_dir():\n            raise ValueError(\"Local template must be a directory.\")\n        with suppress(OSError):\n            result = result.resolve()\n        return result\n\n    @cached_property\n    def git_index_modes(self) -> Mapping[PurePosixPath, int]:\n        \"\"\"Read file modes from the template's git index.\n\n        This returns the mode bits for every tracked file as recorded in\n        git's index, keyed by POSIX path relative to\n        :attr:`local_abspath`. Git always records executable-bit\n        information in the index (as mode ``100755``/``100644``), even\n        on filesystems where the bit can't be represented on disk \u2014 most\n        notably Windows, where ``os.stat().st_mode`` never reports\n        ``S_IXUSR``/``S_IXGRP``/``S_IXOTH`` for regular files.\n\n        Callers that want to know the template's *intended* file mode\n        (as committed by the template author) should consult this\n        mapping before falling back to ``Path.stat().st_mode``.\n\n        Returns an empty mapping when the template is not a git\n        checkout, when git is unavailable, or when git fails for any\n        other reason \u2014 callers must be ready to fall back.\n        \"\"\"\n        if self.vcs != \"git\":\n            return {}\n        try:\n            git = get_git(context_dir=self.local_abspath)\n            # TODO: simplify with ``--format`` once the minimum git\n            # version is raised to 2.38+ (--format cannot be combined\n            # with --stage; see git-ls-files(1)).\n            raw = git(\"ls-files\", \"--stage\").strip()\n        except (OSError, ProcessExecutionError):\n            return {}\n        modes: dict[PurePosixPath, int] = {}\n        for line in raw.splitlines():\n            # Format: \"<mode> <sha> <stage>\\t<path>\"\n            if \"\\t\" not in line:\n                continue\n            meta, path = line.split(\"\\t\", 1)\n            mode_str = meta.split(\" \", 1)[0]\n            modes[PurePosixPath(path)] = int(mode_str, 8)\n        return modes\n\n    @cached_property\n    def url_expanded(self) -> str:\n        \"\"\"Get usable URL.\n\n        `url` can be specified in shortcut\n        format, which wouldn't be understood by the underlying VCS system. This\n        property returns the expanded version, which should work properly.\n        \"\"\"\n        return get_repo(self.url) or self.url\n\n    @cached_property\n    def version(self) -> Version | None:\n        \"\"\"PEP440-compliant version object.\"\"\"\n        if self.vcs != \"git\" or not self.commit:\n            return None\n        try:\n            with local.cwd(self.local_abspath):\n                # Leverage dunamai by default; usually it gets best results.\n                # `dunamai.Version.from_git` needs `Pattern.DefaultUnprefixed`\n                # to be PEP440 compliant on version reading\n                return Version(\n                    dunamai.Version.from_git(\n                        pattern=dunamai.Pattern.DefaultUnprefixed\n                    ).serialize(style=dunamai.Style.Pep440)\n                )\n        except ValueError:\n            # A fully descriptive commit can be easily detected converted into a\n            # PEP440 version, because it has the format \"<tag>-<count>-g<hash>\"\n            if re.match(r\"^.+-\\d+-g\\w+$\", self.commit):\n                base, count, git_hash = self.commit.rsplit(\"-\", 2)\n                return Version(f\"{base}.post{count}+{git_hash}\")\n        # If we get here, the commit string is a tag\n        try:\n            return Version(self.commit)\n        except packaging.version.InvalidVersion:\n            # appears to not be a version\n            return None\n\n    @cached_property\n    def vcs(self) -> VCSTypes | None:\n        \"\"\"Get VCS system used by the template, if any.\"\"\"\n        if get_repo(self.url):\n            return \"git\"\n        return None",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6680,
+        "completion_tokens": 73,
+        "cached_tokens": 4038,
+        "cost_usd": 0.00087095,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 43,
+          "pi_total_tokens": 6753
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9cfd570c",
+        "pi_parent_id": "4d70affa",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": "eCMda9GuLYWJ28oPjdSEwQI",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "STOP"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-12T10:35:41.983Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "87091c90",
+        "pi_parent_id": "b37b55a7",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-12T10:35:44.270Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7490b68c",
+        "pi_parent_id": "390ead79",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-12T10:35:48.666Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4eb7378b",
+        "pi_parent_id": "8be2f974",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-12T10:35:57.429Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "47a1052d",
+        "pi_parent_id": "55d52413",
+        "provider": "openrouter",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 24195,
+    "total_completion_tokens": 495,
+    "total_cached_tokens": 8078,
+    "total_cost_usd": 0.0049737,
+    "total_steps": 10,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 347,
+      "pi_total_tokens": 24690
+    }
+  }
+}

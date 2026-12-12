@@ -1,0 +1,6 @@
+Routed receipt: decisions=6 (session=5, subtask=1), switches=0
+model mix: google/gemini-3.1-flash-lite: 6 call(s) ($0.0109)
+actual cost=$0.0109 (estimated selected=$0.0088)
+tokens: input=28666, cacheRead=0, cacheWrite=0, output=2499, cacheHitRate=0.0%
+estimated pinned Config A (google/gemini-3.5-flash) cost=$0.0655 [ESTIMATE] (estimated delta=$0.0546)
+rules: engine-suggestion-allowed=6

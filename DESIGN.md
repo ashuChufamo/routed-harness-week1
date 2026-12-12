@@ -1,60 +1,61 @@
-# Routed Harness Design
+# Routed Harness Design (`v0.4.0-post-eval`)
 
-Pinned platform: `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`), `harbor==0.28.0` (`adapters.routed_pi:RoutedPi` extending `harbor.agents.installed.pi:Pi`), Node `v24.22.0`, Docker `29.10.1`.
+Pinned platform: `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`), `harbor==0.28.0` (`adapters.routed_pi:RoutedPi` extending `harbor.agents.installed.pi:Pi`), Node `v24.22.0`, Docker `29.10.1`.  
+*(Note: Original held-out submission ran frozen `v0.3.0-frozen`; `v0.4.0` improvements live on `v0.4.0-post-eval` without altering historical `runs/` or `traces/decisions.jsonl`.)*
 
 ## 1. Engines and Shared Interface
 
-All decision engines implement one interface (`DecisionEngine` in `src/types.ts`):
+All decision engines implement `DecisionEngine` (`src/types.ts`): `suggest(input: EngineInput) -> { provider, modelId, thinkingLevel, confidence, rationale, signals }`. Three swappable engines sit behind `ROUTED_HARNESS_ENGINE` with zero policy edits:
+1. `rules` (`src/engines/rules.ts`, no LLM): deterministic session-feature routing.
+2. `cost-aware-rules` (`src/engines/costAware.ts`, no LLM): higher failure thresholds before tier escalation.
+3. `hosted-classifier` (`src/engines/classifier.ts`): calls OpenAI-compatible classifier when configured, falling back cleanly to `rules` on missing config, non-200, malformed JSON, or 8s timeout.
 
-- `suggest(input: EngineInput) -> EngineSuggestion`: returns `{ provider, modelId, thinkingLevel, confidence, rationale, signals }`.
-- `EngineInput` provides `level` (`session` | `subtask`), `reason`, extracted `SessionFeatures` (turn count, failed commands, failing tests, repeated edit regions, `turnsWithoutProgress`, `consecutiveProgressTurns`, `sensitiveMatches`, `compactionCount`, measured/estimated prefix tokens, cumulative cost, last duration), `previous`, `failed`, `subtask`, and `policy`.
+## 2. Policy Enforcement & Invariant Pipeline (`src/router.ts`)
 
-Three engines sit behind `ROUTED_HARNESS_ENGINE` without modifying policy code:
+`policy/router-policy.json` (`v0.4.0`) is pure data mirrored 1:1 in `POLICY.md`. Enforcement runs strictly **after** `engine.suggest()` in fixed precedence:
+1. `computeMandatoryFloors`: computes `hardBaseFloor = max(defaultMinimumTier, neverBelowTier, sensitiveFloor)` and `mandatoryMinTier = max(hardBaseFloor, failureFloor)`, plus `costCeilingTriggered` (`cumulativeCostUsd >= 2.50 && !sensitive`).
+2. `enforceFloors`: resolves unknown/removed models using `mandatoryMinTier` (fixing the `v0.3.0` fallback bypass) and clamps any below-floor suggestion.
+3. `applyCeilingAndLatency`: enforces `$2.50` non-sensitive cap and `90s` latency thinking clamp.
+4. `applyNoSwitchRules`: applies `no-switch-retry` and `step-down-progress-gate` (`2` clean turns) **only** when `previous` is allowlisted and satisfies `effectiveMinTier`.
+5. `compatibilityGuard`: checks Google Gemini 3+ candidates against `toolCallHistoryModels`.
+6. `switchIsWorthIt` (`warm` vs `cold`): applies warm (`$0.01 / 8%`) or cold (`$0.00 / 2%`) thresholds including `switchingOverheadUsd`.
+7. `assertPolicyInvariants`: final non-bypassable check before trace emission; throws `PolicyViolationError` (logging a `"blocked"` trace) if no eligible compatible model exists.
 
-1. `rules` (`src/engines/rules.ts`, no LLM): deterministic session-feature rules (sensitive floor, failure/loop step-up, large-spec tier 2, explore sub-tasks and routine work on tier 1).
-2. `cost-aware-rules` (`src/engines/costAware.ts`, no LLM): higher thresholds before stepping up from tier 1.
-3. `hosted-classifier` (`src/engines/classifier.ts`): calls a configured OpenAI-compatible decision endpoint when `ROUTED_HARNESS_DECISION_URL` + `ROUTED_HARNESS_DECISION_KEY` are set, falling back to `rules` if unconfigured or unreachable.
+## 3. Two Levels of Routing and Context Isolation
 
-## 2. Policy Boundary
+1. **Level 1 — Session routing (`router/auto`, `src/index.ts`, `src/router.ts`):** Leaves Pi's system prompt, tool list, and message history completely untouched to preserve prompt caches.
+2. **Level 2 — Sub-task routing (`subtask` tool, `src/subtask.ts`):** Builds a self-contained prompt containing **only** `title`, `mode`, `targetPaths`, `spec`, and `constraints`—zero parent messages, thinking blocks, or tool outputs. Executes `pi --mode json -p --no-session --no-extensions --tools <modeTools> <specPrompt>`, cold-cache costed (`cacheState.state = "initial"`), and reports child totals once via `pi.appendUsage({ kind: "subagent", ... })`.
 
-`policy/router-policy.json` (`v0.3.0`) is pure data, mirrored 1:1 in `POLICY.md`. The active two-provider pool (`google` + `openrouter`) pairs `google/gemini-3.5-flash` (\$1.50/\$9.00, tier 3), `google/gemini-3.8-flash` (\$0.75/\$3.75, tier 2), `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (\$0/\$0, tier 2, 50 req/day gateway limit), and `google/gemini-3.1-flash-lite` (\$0.25/\$1.50, tier 1). Policy checks in `src/router.ts` always execute **after** the engine returns:
+## 4. Switch-Cost Mathematics & Worked `588e550e` Example (`src/cost.ts`)
 
-- allowlist check (`allowed-model-fallback`)
-- minimum tier floors (`sensitive-path-floor`, `failure-step-up-floor`, `default-floor`) — engine output can raise tiers, never push below a floor
-- task cost ceiling (`cost-ceiling-cap` at \$2.50 non-sensitive) and latency guard (`latency-target-guard` > 90s)
-- sticky retry (`no-switch-retry`) and step-down gate (`step-down-progress-gate`, requiring 2 consecutive clean turns)
-- cache-aware switch economics (`cache-aware-no-switch`)
+For prefix size $P$ (measured `lastPromptTokens` or fallback `chars / 4`), estimated new input $N = \max(256, \lfloor 0.04 P \rfloor)$, and default output $O = 900$:
+- **Warm Stay:** $\text{Cost}_{\text{warm}} = 10^{-6}\big(P \cdot r_{\text{cacheRead}} + N \cdot r_{\text{in}} + N \cdot r_{\text{cacheWrite}} + O \cdot r_{\text{out}}\big)$
+- **Cold Stay or Switch:** $\text{Cost}_{\text{cold}} = 10^{-6}\big((P+N)\cdot r_{\text{in}} + (P+N)\cdot r_{\text{cacheWrite}} + O \cdot r_{\text{out}}\big) + \text{overhead}$
+- **Cache loss vs. cache-write premium vs. uncached input:** Cache loss is $\max(0, \text{Stay}_{\text{cold}} - \text{Stay}_{\text{warm}})$ from losing $P$'s discounted `cacheRead` rate. Ordinary uncached input bills $(P+N)\cdot r_{\text{in}}$; cache-write premiums bill an extra $(P+N)\cdot r_{\text{cacheWrite}}$ alongside uncached input (`cacheWriteTokens = uncachedInputTokens` when `writeCache=true`).
 
-## 3. Two Levels of Routing and Context Scope
+**Independently verified worked example — historical decision `588e550e` (`copier-org__copier-2646`, turn 4):**
+- Inputs: $P = 4{,}049$ warm tokens (`lastPromptTokens`, `8,042 ms < 300s`, no compaction), $N = \max(256, \lfloor 0.04 \times 4049 \rfloor) = 256$, $O = 900$.
+- **Stay (`google/gemini-3.1-flash-lite`, warm):** $4049 \times \$0.025/\text{M} = \$0.000101225$ (cache read) $+ 256 \times \$0.25/\text{M} = \$0.000064$ (uncached input) $+ 256 \times \$0 = \$0$ (cache write) $+ 900 \times \$1.50/\text{M} = \$0.001350$ (output) $= \mathbf{\$0.001515225}$ (`$0.001515`).
+- **Switch (`google/gemini-3.5-flash`, cold):** $4305 \times \$1.50/\text{M} = \$0.0064575$ (uncached input) $+ 4305 \times \$0 = \$0$ (cache write) $+ 900 \times \$9.00/\text{M} = \$0.008100$ (output) $= \mathbf{\$0.0145575}$ (`$0.014557`), a **`9.61×`** cost jump (`$0.0145575 / $0.001515225`).
+- Note: `estimateCallCost()` explicitly computes `cacheWriteTokens * cacheWriteUsdPerMillion`; Google's configured write rate in `router-policy.json` is `$0.00/M` (synthetic non-zero write premiums are verified in `tests/switch-economics.test.mjs`).
 
-1. **Level 1 — Per-request session routing (`router/auto` in `src/index.ts`, `src/router.ts`):**
-   - *Context received:* Pi's normal session prompt, tool declarations, and branch history (untouched—the plugin never rewrites the request prefix).
-   - *Cost:* Uses warm cache on the prior physical model when within `cacheLifetimeSeconds` and no compaction occurred; switches pay cold-cache write rates.
-2. **Level 2 — Sub-task routing (`subtask` tool in `src/subtask.ts`, adapted from Pi's `subagent` example):**
-   - *Context received:* Only a self-contained written spec (`title`, `mode`, `targetPaths`, `spec`, constraints)—zero parent conversation history.
-   - *Execution & cost:* Routed via shared `evaluateDecision(..., level="subtask")` with cold-start assumptions; runs in an isolated `pi --mode json -p --no-session --no-extensions` child process (read-only tools for `explore` mode); child token/cost totals are appended back to the parent session via `pi.appendUsage({ kind: "subagent", ... })`.
+**Compaction & Switch Losses:** Both `session_compact` and branch `compaction` entries force `stayState = "compacted"`, `warm = false`. Switching models loses: (a) prompt-cache prefix continuity, (b) other-model thinking blocks, and (c) Gemini `thoughtSignature` across distinct model IDs. Effort-only changes on the same model preserve cache and signatures.
 
-## 4. Switch-Cost Model & Compaction Handling
+## 5. Gemini `thought_signature` Root Cause (`@earendil-works/pi-ai@1.8.0`)
 
-Before every routing choice, `estimateCallCost()` (`src/cost.ts`) estimates both `stayEstimate` (warm if `previous` exists, `elapsed < cacheLifetimeSeconds * 1000`, and `!compactionSinceLastCall`) and `switchEstimate` (cold cache). Prefix size uses the latest provider-reported prompt tokens (`input + cacheRead + cacheWrite`) when available, falling back to `chars / 4`. Non-step-up switches are blocked unless estimated savings clear both `$0.01` and `8%`. Estimates are logged pre-call and joined in `message_end` with `actualUsage` in `traces/decisions.jsonl`.
+Inspecting `node_modules/@earendil-works/pi-ai/dist/api/` proved why `588e550e` failed with Gemini HTTP 400 (`Function call is missing a thought_signature in functionCall parts`):
+- `google-generative-ai.js:146-151` stores `part.thoughtSignature` on `gemini-3.1-flash-lite` tool calls (`copier` `pi.txt` lines 10, 19, 28, 37 all carry `thoughtSignature: true`).
+- However, `transform-messages.js:116-118` unconditionally executes `if (!isSameModel && toolCall.thoughtSignature) delete normalizedToolCall.thoughtSignature`, and `google-shared.js:232,272` gates replay on `isSameProviderAndModel = (msg.provider === model.provider && msg.model === model.id)`.
+- Therefore switching from `google/gemini-3.1-flash-lite` to `google/gemini-3.5-flash` after `toolCall` turns strips valid signatures inside Pi before Google receives the payload. `v0.4.0`'s `compatibilityGuard` detects this and blocks incompatible Google switches without fabricating signatures or dropping history.
 
-**What a switch loses:** (a) provider prompt-cache prefix continuity (forcing full uncached/cache-write billing on the target model), (b) other-model thinking blocks, which Pi drops/strips across model boundaries, and (c) provider-specific reasoning signatures/tool formatting state. Changing thinking level on the *same* model keeps the model identity intact and avoids a cross-model cache rebuild.
+## 6. Mid-Run & Harbor Verification
 
-**Compaction handling:** Both Pi's `session_compact` event and `compaction` entries on `ctx.sessionManager.getBranch()` set `compactionSinceLastCall: true`, forcing `cacheWarm: false` so post-compaction calls price staying and switching on equal cold-cache footing.
+- **Controlled mid-run check (`scripts/test-midrun-model-change.mjs`):** Verified `pi.setModel()` in `tool_execution_end` switches the very next LLM call in the same turn (`switchedImmediatelyOnNextCall: true`).
+- **Historical Harbor `v0.3.0` (`runs/Best`):** `87` decisions validated (`errors=0`), `1/5` passed (`$0.0730`), `29` non-error Google calls summed `$0.078994` estimated vs `$0.073025` actual (`+8.2%`, MAE `$0.002427/call`).
+- **Live `v0.4.0` unseen `subtask` verification (`evaluations/v0.4.0/runs/independent`):** `subtask-dev-check` passed (`reward: 1.0`) with `6` `v0.4.0` decisions (`session=5, subtask=1`), `subtask` child actual cost `$0.00502` on `google/gemini-3.1-flash-lite`.
 
-## 5. Mid-Run Model-Change Finding (`@earendil-works/pi-coding-agent@1.8.0`)
+## 7. Rejected Design Alternatives & Trade-offs
 
-- **Method:** `scripts/test-midrun-model-change.mjs` creates a real Pi `AgentSession` (`createAgentSession`) backed by `@earendil-works/pi-ai`'s `createFauxCore` provider and executes two live loop checks:
-  1. Starting on `openai/gpt-5.6-sol`, calling `await pi.setModel(luna)` inside `tool_execution_end` after a `bash` tool call, and observing which `model.id` `streamSimple` receives on the very next tool-continuation LLM call.
-  2. Loading `src/index.ts` via `DefaultResourceLoader` (`router/auto`), running a routine prompt with a `bash` tool call followed by a `src/payments/auth.ts` prompt, and validating the emitted JSONL trace (`smoke-artifacts/smoke-extension.jsonl`).
-- **Result (`smoke-artifacts/midrun-experiment.json`):** `pi.setModel()` updates `agent.state.model` immediately (`agent-session.js:2155`), so the **very next LLM call in the same turn** dispatched to `google/gemini-3.1-flash-lite` (`switchedImmediatelyOnNextCall: true`). Under `router/auto`, routine turns dispatched to `google/gemini-3.1-flash-lite` (recording `cacheRead: 1555` on continuation), and the sensitive prompt switched cleanly to `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` (recording `cacheRead: 0, cacheWrite: 1596`).
-
-## 6. Harbor Integration & Live Container Verification
-
-- `adapters/routed_pi.py` (`RoutedPi`) subclasses `harbor.agents.installed.pi:Pi` (`harbor==0.28.0`), uploads `src/` + `policy/`, links global `node_modules`, passes `--extension /opt/routed-harness/src/index.ts --provider router --model auto`, and directs `decisions.jsonl` + `receipt.txt` (written on `agent_settled` so headless `--print` runs keep receipts) into Harbor's agent logs.
-- **Verified Harbor smoke trace (`smoke-artifacts/harbor-smoke-decisions.jsonl`, `smoke-artifacts/runs-smoke/2026-12-11__19-07-33/smoke-check__E9i3vDG/result.json`):** Completed with `reward: 1.0`, `agent_info.name: "routed-pi"`, `version: "1.8.0"`, joined real Gemini usage (`$0.00155775`), and exercised `no-switch-retry` after a live `503 UNAVAILABLE` error.
-- **Estimate vs. reported usage (quoted from `smoke-artifacts/harbor-smoke-decisions.jsonl`):**
-  - Call 1 (`user`, `google/gemini-3.1-flash-lite`): `switchEstimate` predicted `inputTokens: 292, outputTokens: 900, totalCostUsd: $0.001423`; provider reported `actualUsage` `input: 1563, output: 117, cacheRead: 0, cost: $0.000566` (turn-1 `chars/4` underestimated Pi's ~1,500-token system+tool prefix, while actual output was 117 vs. the 900-token default).
-  - Call 2 (`continuation`, 8,494ms later): `stayEstimate` used measured `lastPromptTokens: 1563` and predicted `cacheReadTokens: 1563, inputTokens: 256, totalCostUsd: $0.001453`; provider reported `input: 1700, cacheRead: 0, output: 43, cost: $0.000490` (Google implicit caching did not trigger at ~1.6k tokens).
-  - Call 3 (`continuation`) failed (`503 UNAVAILABLE`, `cost: $0`); Call 4 (`retry`) held via `no-switch-retry` and succeeded (`input: 1762, output: 41, cost: $0.000502`).
-
+- **Rejected: Rewriting `before_provider_request` to drop/compact history automatically on cross-model Gemini switches.** Dropping or summarizing history inside `before_provider_request` breaks prefix caching and violates Pi context integrity (costly and opaque); blocking incompatible upgrades cleanly in `compatibilityGuard` preserves history verbatim.
+- **Rejected: Fabricating dummy `thoughtSignature` placeholders.** Synthesizing signatures to force Gemini acceptance violates provider protocol contracts and assignment integrity rules (`Never fabricate signatures`).
+- **Rejected: Automatically switching models solely because `stayState` is cold.** Even on a cold cache, unforced switches incur output/latency differences and cross-provider overhead; `v0.4.0` requires non-zero relative savings (`coldMinimumSavingsRatio: 0.02`).

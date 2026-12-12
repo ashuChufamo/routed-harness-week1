@@ -1,0 +1,46 @@
+{
+    "schema_version": 1,
+    "id": "543bd9ef-65ae-41e2-b63f-ec38d86b0173",
+    "started_at": "2026-12-12T13:35:01.367650",
+    "updated_at": "2026-12-12T13:43:46.590751",
+    "finished_at": "2026-12-12T13:43:46.590751",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "routed-pi__google/gemini-3.5-flash__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 5,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.2
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "copier-org__copier-2646__UbRnYis",
+                            "pyinfra-dev__pyinfra-1679_interf__hHMYsYK",
+                            "sigma67__ytmusicapi-909_interfac__Q4xgcA7",
+                            "nesquena__hermes-webui-330_inter__jWCUUyh"
+                        ],
+                        "1.0": [
+                            "olofk__fusesoc-776_interface__LA5PaxZ"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 564187,
+        "n_cache_tokens": 296723,
+        "n_output_tokens": 17741,
+        "cost_usd": 0.10089557500000002
+    }
+}

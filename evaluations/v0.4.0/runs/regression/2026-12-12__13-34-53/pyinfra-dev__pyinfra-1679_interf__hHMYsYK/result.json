@@ -1,0 +1,146 @@
+{
+    "schema_version": 1,
+    "id": "cece9d39-5bad-4fe9-ac7b-8de75583d235",
+    "task_name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+    "trial_name": "pyinfra-dev__pyinfra-1679_interf__hHMYsYK",
+    "trial_uri": "file:///home/ashu/Documents/Tenx/routed-harness-week1/evaluations/v0.4.0/runs/regression/2026-12-12__13-34-53/pyinfra-dev__pyinfra-1679_interf__hHMYsYK",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "pyinfra-dev__pyinfra-1679_interface",
+        "ref": "sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "2a4a48d37133860ecbd3d6c907d526b0f308b73a72bfee561407ba170ecf6241",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+            "ref": "sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "pyinfra-dev__pyinfra-1679_interf__hHMYsYK",
+        "trials_dir": "evaluations/v0.4.0/runs/regression/2026-12-12__13-34-53",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 2.5,
+        "environment_build_timeout_multiplier": 2.0,
+        "agent": {
+            "name": "adapters.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "google/gemini-3.5-flash",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "engine": "rules",
+                "max_turns": 35
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [
+                "scripts/docker-compose.dns.yaml"
+            ],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "543bd9ef-65ae-41e2-b63f-ec38d86b0173",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "routed-pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "google/gemini-3.5-flash",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 117587,
+        "n_cache_tokens": 18364,
+        "n_output_tokens": 3093,
+        "cost_usd": 0.02990435,
+        "model_usage": {
+            "router/auto": {
+                "n_input_tokens": 117587,
+                "n_cache_tokens": 18364,
+                "n_output_tokens": 3093,
+                "cost_usd": 0.029904349999999996
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T10:39:20.555076Z",
+    "finished_at": "2026-12-12T10:40:47.994682Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T10:39:20.573049Z",
+        "finished_at": "2026-12-12T10:39:23.237631Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T10:39:23.237764Z",
+        "finished_at": "2026-12-12T10:39:35.068100Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T10:39:35.068649Z",
+        "finished_at": "2026-12-12T10:40:33.240940Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T10:40:33.849436Z",
+        "finished_at": "2026-12-12T10:40:36.914303Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
