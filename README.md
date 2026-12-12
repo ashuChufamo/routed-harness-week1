@@ -7,7 +7,7 @@ Model-routing plugin for Pi (`@earendil-works/pi-coding-agent@1.8.0`) built for 
 - **Pi:** `@earendil-works/pi-coding-agent@1.8.0` (`@earendil-works/pi-ai@1.8.0`)
 - **Harbor:** `harbor==0.28.0`
 - **Agent adapters:**
-  - Baselines A & B: Harbor built-in `pi` adapter (`harbor.agents.installed.pi:Pi`, `agent_version=1.8.0`)
+  - Baselines A & B: Harbor built-in `pi` adapter (`harbor.agents.installed.pi:Pi`, `agent_version=1.8.0`); `adapters.routed_pi:PinnedPi` was used for the `olofk__fusesoc-776_interface` Config A retry to unpack a host-cached `nvm + node 22 + pi@1.8.0` bundle while delegating `run()` verbatim to `Pi`
   - Routed Best: custom subclass `adapters.routed_pi:RoutedPi` (extends `harbor.agents.installed.pi:Pi` to mount `src/` + `policy/`, pass `--extension /opt/routed-harness/src/index.ts`, select `router/auto`, forward multi-provider keys, and write `routed-harness/decisions.jsonl` into Harbor's agent logs)
 - **Runtime:** Node `v24.22.0`, Python `3.12.3`, Docker `29.10.1`
 
@@ -31,10 +31,10 @@ From `routed-harness-week1/` with provider keys exported (`GEMINI_API_KEY`, `OPE
 # Config A (strongest pinned model): -a pi --ak version=1.8.0 -m google/gemini-3.5-flash
 # Config B (cheapest pinned paid):   -a pi --ak version=1.8.0 -m google/gemini-3.1-flash-lite
 # Config Best (routed-pi plugin):    -a adapters.routed_pi:RoutedPi --ak engine=rules -m google/gemini-3.5-flash
-PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i %s' $(cat HELDOUT.md)) -a adapters.routed_pi:RoutedPi --ak engine=rules -m google/gemini-3.5-flash -o runs/Best
+PYTHONPATH=. harbor run -d swe-rebench/swe-rebench-leaderboard $(printf ' -i swe-rebench/%s' $(cat HELDOUT.md)) -n 1 -a adapters.routed_pi:RoutedPi --ak engine=rules --ak max_turns=35 -m google/gemini-3.5-flash --extra-docker-compose scripts/docker-compose.dns.yaml -o runs/Best
 ```
 
-(Verify against `HELDOUT.md` once the program team shares the task list. Harbor container runs have not yet been executed locally; see `KNOWN_GAPS.md`.)
+See `RESULTS.md`, `FAILURES.md`, `REPLAY.md`, `CLAIMS.md`, `KNOWN_GAPS.md`, and `MEMO.md` for the completed `HELDOUT.md` evaluation across all 5 SWE-rebench tasks.
 
 ## Local Verification Commands
 

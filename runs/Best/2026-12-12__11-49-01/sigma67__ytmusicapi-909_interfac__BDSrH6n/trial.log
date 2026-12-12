@@ -1,0 +1,23 @@
+Skipping image OS validation for hb__2afc6f7942392f324530d47458610a33: docker inspect returned 1
+Running command: tar -xzf /tmp/pi-nvm-bundle.tar.gz -C /root && rm -f /tmp/pi-nvm-bundle.tar.gz && . ~/.nvm/nvm.sh && pi --version
+Command outputs captured
+Running command: mkdir -p /opt/routed-harness
+Command outputs captured
+Running command: . ~/.nvm/nvm.sh && ln -sfn "$(npm root -g)" /opt/routed-harness/node_modules
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent && chmod 700 /tmp/harbor-pi-agent
+Command outputs captured
+Running command: pi_instruction_5e951834023a4045b4551e7ef4f087e1="$PI_INSTRUCTION_5E951834023A4045B4551E7EF4F087E1"; unset PI_INSTRUCTION_5E951834023A4045B4551E7EF4F087E1; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions /logs/agent/routed-harness && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_5e951834023a4045b4551e7ef4f087e1" | pi --print --mode json --session-dir /logs/agent/pi/sessions --provider router --model auto --extension /opt/routed-harness/src/index.ts --extension /tmp/harbor-pi-agent/max-turns.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/Best/2026-12-12__11-49-01/sigma67__ytmusicapi-909_interfac__BDSrH6n/agent/trajectory.json
+Collecting main service artifacts

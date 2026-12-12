@@ -54,7 +54,23 @@ class RoutedPi(Pi):
     async def install(self, environment: BaseEnvironment) -> None:
         if not self._version:
             self._version = "1.8.0"
-        await super().install(environment)
+        bundle = Path("/tmp/pi-nvm-bundle.tar.gz")
+        if bundle.exists() and self._version == "1.8.0":
+            await environment.upload_file(bundle, "/tmp/pi-nvm-bundle.tar.gz")
+            await self.exec_as_agent(
+                environment,
+                command=(
+                    "tar -xzf /tmp/pi-nvm-bundle.tar.gz -C /root && "
+                    "rm -f /tmp/pi-nvm-bundle.tar.gz && "
+                    ". ~/.nvm/nvm.sh && pi --version"
+                ),
+            )
+        else:
+            await self.exec_as_agent(
+                environment,
+                command="printf 'ipv4\\nretry = 5\\nretry-delay = 2\\n' > ~/.curlrc",
+            )
+            await super().install(environment)
         await self.exec_as_agent(
             environment,
             command=f"mkdir -p {shlex.quote(_REMOTE_PLUGIN_DIR.as_posix())}",
@@ -157,3 +173,26 @@ class RoutedPi(Pi):
             ),
             env=env,
         )
+
+
+class PinnedPi(Pi):
+    """Upstream Pi adapter using local /tmp/pi-nvm-bundle.tar.gz cache when present (no routing plugin)."""
+
+    @override
+    async def install(self, environment: BaseEnvironment) -> None:
+        if not self._version:
+            self._version = "1.8.0"
+        bundle = Path("/tmp/pi-nvm-bundle.tar.gz")
+        if bundle.exists() and self._version == "1.8.0":
+            await environment.upload_file(bundle, "/tmp/pi-nvm-bundle.tar.gz")
+            await self.exec_as_agent(
+                environment,
+                command=(
+                    "tar -xzf /tmp/pi-nvm-bundle.tar.gz -C /root && "
+                    "rm -f /tmp/pi-nvm-bundle.tar.gz && "
+                    ". ~/.nvm/nvm.sh && pi --version"
+                ),
+            )
+        else:
+            await super().install(environment)
+

@@ -1,0 +1,23 @@
+Skipping image OS validation for hb__1512c8c062012f25805d22a90ae87d49: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p /opt/routed-harness
+Command outputs captured
+Running command: . ~/.nvm/nvm.sh && ln -sfn "$(npm root -g)" /opt/routed-harness/node_modules
+Command outputs captured
+Running command: mkdir -p /tmp/harbor-pi-agent && chmod 700 /tmp/harbor-pi-agent
+Command outputs captured
+Running command: pi_instruction_add5138cd12b47c7b7fd59ead0a5e9d3="$PI_INSTRUCTION_ADD5138CD12B47C7B7FD59EAD0A5E9D3"; unset PI_INSTRUCTION_ADD5138CD12B47C7B7FD59EAD0A5E9D3; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions /logs/agent/routed-harness && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_add5138cd12b47c7b7fd59ead0a5e9d3" | pi --print --mode json --session-dir /logs/agent/pi/sessions --provider router --model auto --extension /opt/routed-harness/src/index.ts --extension /tmp/harbor-pi-agent/max-turns.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/Best/2026-12-12__11-02-35/pyinfra-dev__pyinfra-1679_interf__NZksxcW/agent/trajectory.json
+Collecting main service artifacts

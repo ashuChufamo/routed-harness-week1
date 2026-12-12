@@ -1,0 +1,58 @@
+{
+    "schema_version": 2,
+    "task": {
+        "name": "swe-rebench/olofk__fusesoc-776_interface",
+        "type": "package",
+        "digest": "sha256:c64b5018a138b7941daa22bc0b1156ee62fb5d0d6f0ca3ed8581759f5d9007f2",
+        "source": "swe-rebench/swe-rebench-leaderboard"
+    },
+    "install_only": false,
+    "timeout_multiplier": 1.0,
+    "agent_setup_timeout_multiplier": 2.5,
+    "environment_build_timeout_multiplier": 2.0,
+    "agent": {
+        "name": "adapters.routed_pi:RoutedPi",
+        "model_name": "google/gemini-3.5-flash",
+        "skip_model_parsing": false,
+        "skills": [],
+        "resume_trajectory": false,
+        "extra_allowed_hosts": [],
+        "kwargs": {
+            "engine": "rules",
+            "max_turns": 35
+        },
+        "env": {
+            "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+            "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+        },
+        "mcp_servers": []
+    },
+    "bridge_inputs": {},
+    "skills": [],
+    "environment": {
+        "type": "docker",
+        "force_build": false,
+        "delete": true,
+        "stream": false,
+        "record": false,
+        "cpu_enforcement_policy": "auto",
+        "memory_enforcement_policy": "auto",
+        "extra_docker_compose": [
+            "scripts/docker-compose.dns.yaml"
+        ],
+        "kwargs": {},
+        "extra_allowed_hosts": []
+    },
+    "extra_docker_compose": [
+        {
+            "path": "scripts/docker-compose.dns.yaml",
+            "digest": "sha256:4ac033bad7577a193f9efb7f9e2e28308dbd26c5a9d9026b5ec7fa94392dc996"
+        }
+    ],
+    "verifier": {
+        "disable": false,
+        "environment_mode": "shared"
+    },
+    "artifacts": [],
+    "override_error_policy": {}
+}

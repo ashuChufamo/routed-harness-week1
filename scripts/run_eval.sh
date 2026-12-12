@@ -36,13 +36,13 @@ done
 export PYTHONPATH="${PYTHONPATH:-.}"
 
 echo "Running Config A (pinned strongest: google/gemini-3.5-flash)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 -o runs/A
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 --agent-setup-timeout-multiplier 2.5 -o runs/A
 
 echo "Running Config B (pinned cheapest paid: google/gemini-3.1-flash-lite)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.1-flash-lite --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 -o runs/B
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a pi --ak version=1.8.0 --ak "max_turns=$MAX_TURNS" -m google/gemini-3.1-flash-lite --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 --agent-setup-timeout-multiplier 2.5 -o runs/B
 
 echo "Running Config Best (adapters.routed_pi:RoutedPi, engine=$ENGINE)..."
-harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --ae "OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 -o runs/Best
+harbor run -d swe-rebench/swe-rebench-leaderboard "${INCLUDE_ARGS[@]}" -n "$CONCURRENCY" -a adapters.routed_pi:RoutedPi --ak "engine=$ENGINE" --ak "max_turns=$MAX_TURNS" -m google/gemini-3.5-flash --ae "GEMINI_API_KEY=${GEMINI_API_KEY:-}" --ae "OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}" --extra-docker-compose scripts/docker-compose.dns.yaml --environment-build-timeout-multiplier 2.0 --agent-setup-timeout-multiplier 2.5 -o runs/Best
 
 mkdir -p traces
 : > traces/decisions.jsonl
