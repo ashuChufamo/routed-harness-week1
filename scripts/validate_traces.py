@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate routed-harness decision JSONL records."""
+"""Validate routed-harness decision JSONL records (v0.3.0 and v0.4.0 backward-compatible)."""
 import json
 import sys
 from pathlib import Path
 
-REQUIRED = {
+REQUIRED_V03 = {
     "schemaVersion",
     "decisionId",
     "timestamp",
@@ -22,11 +22,20 @@ REQUIRED = {
     "cacheState",
 }
 
+REQUIRED_V04_EXTRA = {
+    "prefixTokens",
+    "estimatedCacheLossUsd",
+    "expectedSavingsUsd",
+    "expectedSavingsRatio",
+    "decisionRule",
+    "overrideReason",
+}
 
-def main(path: str) -> int:
-    errors = []
-    rows = []
-    for lineno, line in enumerate(Path(path).read_text().splitlines(), 1):
+
+def validate_records(path: Path) -> tuple[int, list[str]]:
+    errors: list[str] = []
+    rows: list[dict] = []
+    for lineno, line in enumerate(path.read_text().splitlines(), 1):
         if not line.strip():
             continue
         try:
@@ -35,13 +44,32 @@ def main(path: str) -> int:
             errors.append(f"line {lineno}: invalid JSON: {exc}")
             continue
         rows.append(rec)
-        missing = sorted(REQUIRED - set(rec))
+        missing = sorted(REQUIRED_V03 - set(rec))
         if missing:
             errors.append(f"line {lineno}: missing {missing}")
+        ver = str(rec.get("policyVersion") or "")
+        if ver.startswith("0.4"):
+            missing_v04 = sorted(REQUIRED_V04_EXTRA - set(rec))
+            if missing_v04:
+                errors.append(f"line {lineno}: missing v0.4.0 fields {missing_v04}")
+            cs = rec.get("cacheState") or {}
+            if "state" not in cs:
+                errors.append(f"line {lineno}: cacheState missing 'state'")
+            for est_key in ("stayEstimate", "switchEstimate"):
+                est = rec.get(est_key) or {}
+                for field in ("cacheReadTokens", "cacheWriteTokens", "cacheWriteCostUsd", "totalCostUsd"):
+                    if field not in est:
+                        errors.append(f"line {lineno}: {est_key} missing '{field}'")
+
     ids = [r.get("decisionId") for r in rows if r.get("decisionId")]
     if len(ids) != len(set(ids)):
         errors.append("duplicate decisionId values found")
-    print(f"records={len(rows)} errors={len(errors)}")
+    return len(rows), errors
+
+
+def main(path: str) -> int:
+    total, errors = validate_records(Path(path))
+    print(f"records={total} errors={len(errors)}")
     for error in errors:
         print(error)
     return 1 if errors else 0

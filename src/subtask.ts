@@ -30,6 +30,10 @@ export interface SubtaskPlanResult {
 }
 
 function getPiInvocation(args: string[]): { command: string; args: string[] } {
+  const overrideBin = process.env.ROUTED_HARNESS_PI_BIN;
+  if (overrideBin) {
+    return { command: overrideBin, args };
+  }
   const currentScript = process.argv[1];
   const isBunVirtualScript =
     currentScript !== undefined &&

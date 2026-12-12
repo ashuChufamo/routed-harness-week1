@@ -329,6 +329,7 @@ def main() -> int:
     parser.add_argument("--policy", type=Path, default=Path("policy/router-policy.json"))
     parser.add_argument("--heldout", type=Path, default=None)
     parser.add_argument("--write-results", type=Path, default=None)
+    parser.add_argument("--write-json", type=Path, default=None)
     args = parser.parse_args()
 
     policy_models = load_policy_models(args.policy)
@@ -363,6 +364,9 @@ def main() -> int:
             else common_tasks
         )
         args.write_results.write_text(render_markdown(summary, heldout_ids))
+
+    if args.write_json:
+        args.write_json.write_text(json.dumps(summary, indent=2) + "\n")
 
     print(json.dumps(summary, indent=2))
     return 0

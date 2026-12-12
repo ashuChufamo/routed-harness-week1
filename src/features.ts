@@ -1,4 +1,4 @@
-import type { RouterPolicy, SessionFeatures } from "./types.ts";
+import type { RouterPolicy, SessionFeatures, ToolCallOrigin } from "./types.ts";
 
 function textOf(message: any): string {
   const content = message?.content ?? "";
@@ -46,6 +46,7 @@ export function extractFeatures(
   ).length;
 
   const editCounts = new Map<string, number>();
+  const toolOriginMap = new Map<string, ToolCallOrigin>();
   let consecutiveProgressTurns = 0;
   let turnsWithoutProgress = 0;
   let sawFailure = false;
@@ -62,6 +63,20 @@ export function extractFeatures(
       if (m.usage) {
         const promptTokens = (m.usage.input ?? 0) + (m.usage.cacheRead ?? 0) + (m.usage.cacheWrite ?? 0);
         if (promptTokens > 0) lastPromptTokens = promptTokens;
+      }
+      if (Array.isArray(m.content)) {
+        for (const block of m.content) {
+          if (block?.type === "toolCall") {
+            const provider = String(m.provider ?? "");
+            const modelId = String(m.model ?? "");
+            const hasThoughtSignature =
+              typeof block.thoughtSignature === "string" && block.thoughtSignature.length > 0;
+            const key = `${provider}|${modelId}|${hasThoughtSignature ? "sig" : "nosig"}`;
+            if (!toolOriginMap.has(key)) {
+              toolOriginMap.set(key, { provider, modelId, hasThoughtSignature });
+            }
+          }
+        }
       }
       if (m.stopReason === "error" || m.stopReason === "aborted") {
         consecutiveProgressTurns = 0;
@@ -122,5 +137,6 @@ export function extractFeatures(
     cumulativeCostUsd,
     lastDurationMs,
     millisecondsSinceLastCall: lastAssistantTimestamp ? Date.now() - lastAssistantTimestamp : undefined,
+    toolCallHistoryModels: [...toolOriginMap.values()],
   };
 }

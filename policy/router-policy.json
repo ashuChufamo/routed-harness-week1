@@ -1,9 +1,16 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "costCeilingUsdPerTask": 2.5,
   "latencyTargetMsPerCall": 90000,
   "minimumSavingsUsdToSwitch": 0.01,
   "minimumSavingsRatioToSwitch": 0.08,
+  "switchEconomics": {
+    "warmMinimumSavingsUsd": 0.01,
+    "warmMinimumSavingsRatio": 0.08,
+    "coldMinimumSavingsUsd": 0.0,
+    "coldMinimumSavingsRatio": 0.02,
+    "switchingOverheadUsd": 0.0
+  },
   "noSwitchRetry": true,
   "routingOffPinnedModel": {
     "provider": "google",

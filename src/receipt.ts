@@ -13,9 +13,10 @@ export function formatRecentDecisions(rows: readonly DecisionTrace[], count = 5)
         ? `actual=$${rec.actualUsage.cost.toFixed(4)} (in=${rec.actualUsage.input}, cacheRead=${rec.actualUsage.cacheRead}, cacheWrite=${rec.actualUsage.cacheWrite}, out=${rec.actualUsage.output})`
         : "actual=pending";
       const prefix = rec.level === "subtask" ? `[subtask:${rec.subtask?.title ?? "unnamed"}]` : `[${rec.requestReason}]`;
+      const cacheStateTag = rec.cacheState.state ?? (rec.cacheState.warm ? "warm" : "cold");
       return [
         `${rec.timestamp} ${prefix} ${prev} -> ${sel}`,
-        `  rule=${rec.policyRuleFired} engine=${rec.engineName} cacheWarm=${rec.cacheState.warm}${rec.cacheState.compactionSinceLastCall ? " (compaction-reset)" : ""}`,
+        `  rule=${rec.policyRuleFired} engine=${rec.engineName} cacheWarm=${rec.cacheState.warm} state=${cacheStateTag}${rec.cacheState.compactionSinceLastCall ? " (compaction-reset)" : ""}`,
         `  est_stay=$${rec.stayEstimate.totalCostUsd.toFixed(4)} est_selected=$${rec.switchEstimate.totalCostUsd.toFixed(4)} ${usageStr}`,
         `  why: ${rec.engineOutput.rationale}`,
       ].join("\n");

@@ -4,6 +4,16 @@ export type RoutingLevel = "session" | "subtask";
 
 export type SubtaskMode = "explore" | "implement" | "verify";
 
+export type CacheStateStatus = "initial" | "warm" | "expired" | "compacted" | "cross-provider";
+
+export interface SwitchEconomicsPolicy {
+  warmMinimumSavingsUsd: number;
+  warmMinimumSavingsRatio: number;
+  coldMinimumSavingsUsd: number;
+  coldMinimumSavingsRatio: number;
+  switchingOverheadUsd: number;
+}
+
 export interface PolicyModel {
   provider: string;
   modelId: string;
@@ -21,6 +31,7 @@ export interface RouterPolicy {
   latencyTargetMsPerCall: number;
   minimumSavingsUsdToSwitch: number;
   minimumSavingsRatioToSwitch: number;
+  switchEconomics?: Partial<SwitchEconomicsPolicy>;
   noSwitchRetry: boolean;
   routingOffPinnedModel: {
     provider: string;
@@ -40,6 +51,12 @@ export interface RouterPolicy {
   };
 }
 
+export interface ToolCallOrigin {
+  provider: string;
+  modelId: string;
+  hasThoughtSignature: boolean;
+}
+
 export interface SessionFeatures {
   userText: string;
   latestText: string;
@@ -57,6 +74,7 @@ export interface SessionFeatures {
   cumulativeCostUsd: number;
   lastDurationMs?: number;
   millisecondsSinceLastCall?: number;
+  toolCallHistoryModels?: ToolCallOrigin[];
 }
 
 export interface EngineInput {
@@ -106,6 +124,7 @@ export interface CostEstimate {
   cacheReadCostUsd: number;
   cacheWriteCostUsd: number;
   outputCostUsd: number;
+  switchingOverheadUsd?: number;
   totalCostUsd: number;
   assumptions: string[];
 }
@@ -122,6 +141,21 @@ export interface ActualUsage {
   durationMs?: number;
 }
 
+export interface CompatibilityGuardInfo {
+  checked: boolean;
+  compatible: boolean;
+  applied: boolean;
+  reason: string;
+  blockedModel?: {
+    provider: string;
+    modelId: string;
+  };
+  fallbackModel?: {
+    provider: string;
+    modelId: string;
+  };
+}
+
 export interface DecisionTrace {
   schemaVersion: 1;
   decisionId: string;
@@ -135,6 +169,8 @@ export interface DecisionTrace {
   engineInputs: EngineInput;
   engineOutput: EngineSuggestion;
   policyRuleFired: string;
+  decisionRule: string;
+  overrideReason: string | null;
   selected: {
     provider: string;
     modelId: string;
@@ -147,14 +183,21 @@ export interface DecisionTrace {
     targetPaths: string[];
     specChars: number;
   };
+  prefixTokens: number;
+  estimatedCacheLossUsd: number;
+  expectedSavingsUsd: number;
+  expectedSavingsRatio: number;
   stayEstimate: CostEstimate;
   switchEstimate: CostEstimate;
   cacheState: {
     warm: boolean;
+    state: CacheStateStatus;
+    stayState: "initial" | "warm" | "expired" | "compacted";
     millisecondsSinceLastCall?: number;
     cacheLifetimeSeconds?: number;
     compactionSinceLastCall: boolean;
   };
+  compatibilityGuard?: CompatibilityGuardInfo;
   actualUsage?: ActualUsage;
   taskOutcome?: string | null;
 }
