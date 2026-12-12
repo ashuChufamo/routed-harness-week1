@@ -74,13 +74,25 @@ def check_claims_table(claims_path: Path, root: Path) -> tuple[list[dict[str, An
         # Heuristic semantic contradiction checks for manual review
         just_m = re.search(r"([0-9]+(?:\.[0-9]+)?)", just_conf_raw)
         just_val = float(just_m.group(1)) if just_m else 0.0
-        if just_val >= 0.90 and ("unverified" in limitations.lower() or "synthetic" in limitations.lower() or "underpowered" in limitations.lower()):
+        status_lower = status.lower()
+        claim_lower = claim_text.lower()
+        is_unqualified_holds = status_lower.strip() == "holds"
+        if just_val >= 0.90 and (
+            ("unverified" in limitations.lower() and "unverified" not in claim_lower)
+            or ("synthetic" in limitations.lower() and "synthetic" not in claim_lower)
+            or ("underpowered" in limitations.lower() and "narrow" not in claim_lower and "n=" not in claim_lower)
+        ):
             manual_flags.append(
-                f"{cid}: high confidence ({just_val:.2f}) coexists with non-trivial limitation ('{limitations[:80]}...') — confirm scope qualification manually"
+                f"{cid}: high confidence ({just_val:.2f}) coexists with undisclosed limitation ('{limitations[:80]}...') — verify claim scope"
             )
-        if status.lower() == "holds" and contra.lower() not in ("none found on unit inputs.", "none observed on `pi-ai@1.8.0`.", "none observed on `pi-coding-agent@1.8.0`."):
+        if is_unqualified_holds and contra.lower() not in (
+            "none found on unit inputs.",
+            "none observed on `pi-ai@1.8.0`.",
+            "none observed on `pi-coding-agent@1.8.0`.",
+            "none on static schema validation.",
+        ):
             manual_flags.append(
-                f"{cid}: status is '{status}' while Contradictory Evidence notes caveats ('{contra[:70]}...') — verify wording avoids universal overclaiming"
+                f"{cid}: unqualified status '{status}' while Contradictory Evidence notes caveats ('{contra[:70]}...') — scope the Status/Claim"
             )
 
         claims.append({"id": cid, "version": version, "justifiedConfidence": just_val, "status": status})

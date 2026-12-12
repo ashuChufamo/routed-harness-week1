@@ -4,13 +4,10 @@ Verified code, threshold, trace, and version facts from the repository to keep f
 
 ---
 
-## 1. Critical Branch Fact Before Answering Any Question
-- **`origin/main` (`b38d2b0`) = `v0.3.0` (currently on GitHub before pushing remediation).**
-  - Had single switching threshold (`$0.01`, `8%`) — **no** explicit cold-cache threshold rule.
-  - `enforceFloors` (`b38d2b0:src/router.ts:69-116`) early-returned `defaultMinimumTier` (`tier 1`) on unknown models (`!suggested`), bypassing `sensitiveMinimumTier = 2` (`56/87` diffs in Replay Candidate 1).
-  - Did **not** have `PolicyViolationError`, `assertPolicyInvariants`, `compatibilityGuard`, or `"blocked"` trace logging.
-- **`v0.4.1-remediation` (local HEAD) = `v0.4.0` + fail-closed trace/validator remediation (`ROUTER_VERSION = "0.4.1"`).**
-  - Push `v0.4.1-remediation` -> `main` (preserving `v0.3.0-frozen` tag at `5a43fe3` and frozen artifacts) **before** resubmitting so GitHub `main` matches these facts!
+## 1. Version Separation & Critical Branch Fact
+- **`v0.3.0-frozen` (`5a43fe3` / submitted `origin/main` `b38d2b0`):** Original frozen held-out Harbor evaluation (`runs/{A,B,Best}`, `traces/decisions.jsonl`, `87` records, `RESULTS.md`, `PREDICTIONS.md` Brier `0.2742`). Lacked cold-cache rules (`switchEconomics`), had the `enforceFloors` fallback bypass (`56/87` Candidate 1 diffs), and crashed at `copier` `588e550e` (Gemini HTTP 400).
+- **`v0.4.0` (`ca920b2` / `eaee8cd`):** Live post-evaluation Harbor regression (`HELDOUT.md`, `evaluations/v0.4.0/runs/regression/`, `69` records, `1/5`, `0` HTTP 400s, `16` compat guard activations) and live unseen `subtask-dev-check` (`evaluations/v0.4.0/runs/independent/`, `6` records, `1/1`).
+- **`v0.4.1-remediation` (`ROUTER_VERSION = "0.4.1"`):** Local post-grading remediation adding `buildBlockedTrace` / `rejectedCandidates` / `mandatoryMinimumTier` across all blocked paths (`enforceFloors`, ceiling, compat, invariants, `makeRoute` Pi-registry miss, `registerSubtaskTool`), strict `evaluate_runs.py` validation, `validate_claims.py`, and `30/30` tests. **Verified locally via tests, replay, and validators; no live Harbor containers were re-executed on `v0.4.1`.**
 
 ---
 
@@ -44,5 +41,7 @@ Called inside `evaluateDecision` (`src/router.ts:538`):
 ---
 
 ## 4. Sub-Task Isolation & Calibration Figures
-- **`subtask` (`src/subtask.ts:51-67, 268-415`):** Child `pi --mode json -p --no-session --no-extensions --tools <tools>` receives **only** `title`, `mode`, `targetPaths`, `spec`, and 2 isolation constraints via `buildSubtaskSpecPrompt`. Excludes all parent messages, reasoning/thinking blocks, tool calls/outputs, and session files. Usage reported once via `pi.appendUsage({ kind: "subagent", ... })`.
-- **Historical vs. Prospective Brier Scores:** Historical `PREDICTIONS.md` = **`0.2742`** ($N=3$, `0.7225` from `copperline-router-release` `0.15->1`). Pre-registered `PREDICTIONS_V040.md` = **`0.0366`** ($N=4$, vs `0.2500` uniform ref).
+- **`subtask` (`src/subtask.ts:51-67, 268-415`):** Child `pi --mode json -p --no-session --no-extensions --tools <tools>` receives **only** `title`, `mode`, `targetPaths`, `spec`, and 2 isolation constraints via `buildSubtaskSpecPrompt`. Excludes all parent messages, reasoning/thinking blocks, tool calls/outputs, and session files. Usage reported once via `pi.appendUsage({ kind: "subagent", ... })`. Live `subtask` execution was proved in `v0.4.0` (`subtask-dev-check`, `reward: 1.0`, child cost `$0.005019`).
+- **Calibration Brier Scores (Strictly Separated Versions):**
+  - **Frozen `v0.3.0` historical (`PREDICTIONS.md` `6001e3c`, $N=3$):** **`0.2742`** (`copperline-router-release` `0.15->1` caused `87.8%` of penalty).
+  - **`v0.4.0` pre-run checks (`PREDICTIONS_V040.md` `ca920b2`):** `0.0366` across all `4` checks, or **`0.0650`** across strictly the `2` genuinely uncertain live container events (`v040-fusesoc-regression-pass` `0.70->1`, `v040-unseen-subtask-live` `0.80->1`), explicitly separating the `2` deterministic/pre-exhausted quota checks (`0.90`, `0.92`).

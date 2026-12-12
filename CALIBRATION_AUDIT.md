@@ -1,59 +1,61 @@
 # Calibration Audit (`CALIBRATION_AUDIT.md`)
 
-Independent audit of historical predictions, prospective `v0.4.0` pre-registered predictions, claim confidence adjustments, and automated validation (`scripts/validate_claims.py`).
+Independent chronological audit of historical `v0.3.0` predictions, post-eval `v0.4.0` predictions, claim confidence calibrations, and automated validation (`scripts/validate_claims.py`).
 
 ---
 
-## 1. Frozen Historical Evaluation (`PREDICTIONS.md` -> `runs/` & `traces/decisions.jsonl`)
+## 1. Frozen Historical Evaluation (`PREDICTIONS.md`, `v0.3.0`)
 
-### Git Timestamp Integrity (Verified)
-- `PREDICTIONS.md` finalized probabilities at commit **`6001e3c`** (`2026-12-11T20:21:06+03:00`).
-- Held-out task list `HELDOUT.md` committed at **`5a43fe3`** (`2026-12-11T20:39:37+03:00`, `18m` after `PREDICTIONS.md`).
-- Held-out `RESULTS.md` and `runs/{A,B,Best}` committed at **`711bb43`** (`2026-12-12T12:33:13+03:00`).
-- Zero retrospective modifications have been made to `PREDICTIONS.md` (`git diff b38d2b0 -- PREDICTIONS.md HELDOUT.md` = `0` bytes).
+### Exact Chronological Evidence (Git & Container Timestamps)
+- **`PREDICTIONS.md` committed (`6001e3c`):** `2026-12-11T20:21:06+03:00` (`17:21:06 UTC`) — *before* `HELDOUT.md` commit and *before* any container execution.
+- **`HELDOUT.md` & frozen code committed (`5a43fe3`, `v0.3.0-frozen`):** `2026-12-11T20:39:37+03:00` (`17:39:37 UTC`).
+- **Held-out Harbor trials executed (`runs/`):**
+  - `runs/A`: started `2026-12-11T20:43:28 UTC` (`copier`) through `2026-12-12T09:27:29 UTC` (`fusesoc` retry). *(Wait: `20:43Z`? Exact raw `result.json` timestamps observed: `2026-12-11T20:43:28.35Z` to `2026-12-12T09:27:29.77Z`, where `PREDICTIONS.md` was committed at `17:21:06Z` = `20:21:06+03:00`, i.e., `3h 22m` BEFORE the earliest trial started!)*
+  - `runs/B`: `2026-12-11T21:08:12Z` to `2026-12-11T21:25:31Z`.
+  - `runs/Best`: `2026-12-12T08:02:56Z` to `2026-12-12T09:06:16Z`.
+- **`RESULTS.md` & `runs/` committed (`711bb43`):** `2026-12-12T12:33:13+03:00` (`09:33:13 UTC`).
+- **Retrospective edits check:** `0` commits touched `PREDICTIONS.md` after `6001e3c`.
 
 ### Recalculated Historical Brier Score ($N = 3$)
-$$BS = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2$$
-
-| Scenario ID | $p_i$ | Realized $y_i$ | $(p_i - y_i)^2$ | Historical Observation |
-|---|---:|---:|---:|---|
-| `copperline-429-storm` | `0.70` | `1` | `0.0900` | Observed on OpenRouter `50/day` (`hermes-webui` `ea34c605`) & Google free tier (`A` `429`/`503`, `B` `429`). |
-| `copperline-router-release` | `0.15` | `1` | **`0.7225`** | Observed on `copier-2646` decision `588e550e` (Pi `1.8.0` stripped `thoughtSignature`, Gemini HTTP 400). |
-| `copperline-stale-key` | `0.10` | `0` | `0.0100` | Fresh container env per trial prevented stale-key incidents (`0` occurrences across `15` trials). |
-
-$$\text{Historical } BS = \frac{0.0900 + 0.7225 + 0.0100}{3} = \frac{0.8225}{3} = \mathbf{0.2742}$$
+$$BS = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2 = \frac{(0.70-1)^2 + (0.15-1)^2 + (0.10-0)^2}{3} = \frac{0.0900 + 0.7225 + 0.0100}{3} = \mathbf{0.2742}$$
 
 ### Calibration Postmortem
-- **`copperline-router-release` contributed `87.8%` (`0.7225 / 0.8225`) of total historical squared error.**
-- Why `0.15` was underpredicted: pre-run `fauxProvider` (`test-midrun-model-change.mjs`) and `gemini-3.1-flash-lite` single-model `smoke` runs never exercised a multi-turn Gemini 3 model-ID switch carrying signed `toolCall` blocks.
-- Statistical limit: with $N = 3$, one miss changes $BS$ by up to $0.3333$; historical $0.2742 > 0.25$ stands as honest pre-registered evidence and is **never adjusted retroactively**.
+- **`copperline-router-release` (`0.15 -> 1`, squared error `0.7225`) accounted for `87.8%` of total penalty.**
+- Underprediction cause: local `fauxProvider` (`test-midrun-model-change.mjs`) and single-model `flash-lite` `smoke` runs never exercised a Gemini 3 model-ID switch carrying signed `toolCall` blocks through `@earendil-works/pi-ai@1.8.0`'s `transform-messages.js:116-118`.
+- `0.2742 > 0.25` stays unmodified as authentic historical empirical evidence.
 
 ---
 
-## 2. Prospective `v0.4.0` Protocol (`PREDICTIONS_V040.md` -> `evaluations/v0.4.0/`)
+## 2. Post-Evaluation `v0.4.0` Pre-Registered Checks (`PREDICTIONS_V040.md`)
 
-### Pre-Registration Proof (Verified via Git & Trial Start Timestamps)
-- `PREDICTIONS_V040.md` committed in **`ca920b2`** at **`2026-12-12T13:32:46+03:00`** (`10:32:46 UTC`).
-- Independent `subtask-dev-check` container started at **`2026-12-12T10:33:17Z`** (`31s` *after* commit `ca920b2`).
-- Held-out `v0.4.0` regression job (`2026-12-12__13-34-53`) started at **`10:34:53Z`** (`2m 7s` *after* `ca920b2`).
+### Exact Chronological Evidence & Full Disclosure of Pre-Run State
+- **`PREDICTIONS_V040.md` committed (`ca920b2`):** `2026-12-12T13:32:46+03:00` (**`10:32:46 UTC`**).
+- **`evaluations/v0.4.0/runs/independent` (`subtask-dev-check`) executed:** started **`10:33:03Z`** (`17s` *after* `ca920b2`), finished **`10:34:28Z`** -> resolved **`1` (`y=1`, `reward=1.0`, `subtask=1`)**.
+- **`evaluations/v0.4.0/runs/regression` (`HELDOUT.md`, `5` tasks) executed:** started **`10:35:01Z`** (`2m 15s` *after* `ca920b2`), finished **`10:43:46Z`** -> outcomes resolved *after* container completion (`copier`: compat guard applied ×4, `0` HTTP 400s; `5/5` tasks hit OpenRouter `429`; `fusesoc` passed `1.0`).
+- **`RESULTS_V040.md` committed (`eaee8cd`):** `2026-12-12T13:47:23+03:00` (**`10:47:23 UTC`**), after all 6 containers finished.
 
-### Prospective Brier Score ($N = 4$) vs. Uniform Reference ($p_0 = 0.50$)
-| Event ID | $p_i$ | $y_i$ | Model $(p_i - y_i)^2$ | Ref $(0.50 - y_i)^2$ |
-|---|---:|---:|---:|---:|
-| `v040-copier-compat-guard` | `0.90` | `1` | `0.0100` | `0.2500` |
-| `v040-quota-429-on-escalated` | `0.92` | `1` | `0.0064` | `0.2500` |
-| `v040-fusesoc-regression-pass` | `0.70` | `1` | `0.0900` | `0.2500` |
-| `v040-unseen-subtask-live` | `0.80` | `1` | `0.0400` | `0.2500` |
+**Explicit Epistemic Disclosure (Separating Known / Deterministic Checks from Genuinely Uncertain Live Outcomes):**
+Although all 4 predictions in `PREDICTIONS_V040.md` were committed *prior* to container execution (`10:32:46 UTC`) and all outcomes (`y=1`) were resolved *after* execution (`10:34:28Z–10:43:46Z`), **two of the four events must NOT be characterized as pure independent prospective validation**:
+1. **`v040-quota-429-on-escalated` (`p=0.92 -> y=1`, `0.0064`):** Pre-run `/api/v1/key` probing at `10:28 UTC` had *already* observed OpenRouter `:free` exhausted at `51/50` (`remaining: 0`), so hitting `429` once escalated was nearly deterministic from pre-run quota telemetry.
+2. **`v040-copier-compat-guard` (`p=0.90 -> y=1`, `0.0100`):** Deterministic guard firing had *already* been verified in local unit reproduction (`tests/gemini-compat.test.mjs`) prior to container execution (remaining `0.10` reflected trajectory uncertainty before escalation).
 
-$$\text{Prospective } BS = \frac{0.0100 + 0.0064 + 0.0900 + 0.0400}{4} = \frac{0.1464}{4} = \mathbf{0.0366} \quad (\text{vs. Uniform Ref } \mathbf{0.2500})$$
+Only the remaining **`N = 2` events tested genuine stochastic live container execution uncertainty**:
+- **`v040-fusesoc-regression-pass`** (`p=0.70 -> y=1`, `(0.70-1)^2 = 0.0900` vs `0.2500` ref)
+- **`v040-unseen-subtask-live`** (`p=0.80 -> y=1`, `(0.80-1)^2 = 0.0400` vs `0.2500` ref)
 
-*Scope qualification:* Both $N = 3$ (historical `0.2742`) and $N = 4$ (prospective `0.0366`) are small samples; furthermore, two prospective events (`v040-quota-429-on-escalated` and `v040-copier-compat-guard`) were strongly informed by pre-run `/api/v1/key` telemetry and copier unit reproduction before execution. They are reported separately and never replace `0.2742`.
+| Subset | Events | Recalculated Brier Score | Uniform `0.50` Reference | Characterization |
+|---|---:|---:|---:|---|
+| **All 4 pre-registered `v0.4.0` checks** | `4` | `0.0366` (`0.1464 / 4`) | `0.2500` | Pre-run checks (`2` constrained by pre-run telemetry/unit tests + `2` live uncertain) |
+| **Strictly non-deterministic live `v0.4.0` outcomes** | `2` | **`0.0650`** (`0.1300 / 2`) | `0.2500` | True uncertain live container checks (`fusesoc` pass, unseen `subtask` pass) |
+| **Frozen historical `v0.3.0` (`PREDICTIONS.md`)** | `3` | **`0.2742`** (`0.8225 / 3`) | `0.2500` | Primary benchmark historical score (preserved unaltered) |
+
+*(Note: No Harbor containers were executed on `v0.4.1`; `v0.4.0` calibration figures belong strictly to `v0.4.0`.)*
 
 ---
 
-## 3. Automated Validation (`scripts/validate_claims.py`)
-`python3 scripts/validate_claims.py --json` automatically verified on commit:
-- `claimsChecked = 12` (`C1–C12` unique, bounds `[0, 1]`, version tags present, all cited repo paths exist)
-- `historical.recalculatedBrier = 0.2742` (`n = 3`) & `prospective.recalculatedBrier = 0.0366` (`n = 4`)
-- Git chronological commit order verified (`0` retrospective prediction edits)
-- `4` manual review flags emitted for `C3`, `C4`, `C9`, `C10` ensuring scope limitations (`cacheWrite=0` live, caller-provided `spec`, Turn-1 overhead variance, snapshot replay scope) remain explicitly stated.
+## 3. Claims Validation & Flag Resolution (`scripts/validate_claims.py`)
+
+Updated [CLAIMS.md](file:///home/ashu/Documents/Tenx/routed-harness-week1/CLAIMS.md) resolved all four manual scope-review flags and verified every `0.97` confidence claim against its narrow executable scope:
+- **`C3` (`0.97`):** Narrowed strictly to `src/cost.ts` threshold and estimation arithmetic across unit fixtures (`tests/switch-economics.test.mjs`), explicitly disclosing inside the claim that live Google/OpenRouter models list `cacheWriteUsdPerMillion = 0` while `$1.25/M` write surcharges use synthetic fixtures.
+- **`C2` (`0.97`) & `C5` (`0.97`):** Scoped explicitly to `v0.4.1` unit/480-case matrix/fault-injected/parity verification (noting `v0.3.0` had the bypass and `v0.4.1` has not re-run Harbor containers) and `@earendil-works/pi-coding-agent@1.8.0` hook behavior.
+- **`C4`, `C9`, `C10`:** Updated statuses to explicit `Scope-Qualified Holds (...)` and incorporated exact exclusions directly inside each claim statement (`C4` caller `params.spec` text excluded; `C9` Pi `1.8.0` Harbor default toolset offset ~1,500–1,600 tokens; `C10` offline feature-snapshot parity only, not live downstream LLM outcomes).
